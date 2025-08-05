@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScholarOwl</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #6366f1;
+      --primary-dark: #4338ca;
+      --surface: #ffffff;
+      --background: #f9fafb;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --text-light: #4b5563;
+      --error: #ef4444;
+      --success: #10b981;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      background-color: var(--background);
+      width: 400px;
+      height: 600px;
+      overflow: hidden;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* Header */
+    .header {
+      background-color: var(--primary);
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .logo {
+      display: flex;
+      align-items: center;
+    }
+    
+    .logo-icon {
+      width: 24px;
+      height: 24px;
+      margin-right: 8px;
+    }
+    
+    .app-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface);
+    }
+    
+    .tab-btn {
+      flex: 1;
+      padding: 12px 4px;
+      text-align: center;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-light);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    
+    .tab-btn:hover:not(.active) {
+      color: var(--text);
+      background-color: rgba(0, 0, 0, 0.03);
+    }
+    
+    /* Tab Content */
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+    }
+    
+    .tab-pane.active {
+      display: flex;
+    }
+    
+    /* Paper Info */
+    .paper-placeholder {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-light);
+      font-style: italic;
+    }
+    
+    .paper-details {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    
+    .paper-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    
+    .paper-meta {
+      font-size: 12px;
+      color: var(--text-light);
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    /* Common Elements */
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    button:hover {
+      background-color: var(--primary-dark);
+    }
+    
+    button:disabled {
+      background-color: var(--text-light);
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+    
+    button svg {
+      margin-right: 6px;
+    }
+    
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: var(--text-light);
+    }
+    
+    .spinner {
+      border: 3px solid rgba(0, 0, 0, 0.1);
+      border-top: 3px solid var(--primary);
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+      margin-bottom: 12px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .status-message {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      color: white;
+      font-weight: 500;
+      text-align: center;
+      display: none;
+      z-index: 100;
+    }
+    
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    
+    /* Summarize Tab */
+    .summary-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .summary-box {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 16px;
+      flex: 1;
+      overflow-y: auto;
+      max-height: 4000px;
+    }
+    
+    .summary-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+    
+    .key-points {
+      margin-top: 16px;
+    }
+    
+    .key-points-list {
+      list-style-type: disc;
+      padding-left: 20px;
+    }
+    
+    .key-points-list li {
+      margin-bottom: 8px;
+    }
+    
+    /* Citation Tab */
+    .citation-style-select {
+      margin-bottom: 16px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      width: 100%;
+    }
+    
+    .citation-text {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: 'Times New Roman', Times, serif;
+      flex: 1;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-bottom: 16px;
+    }
+    
+    /* Assistant Tab */
+    .question-input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin-bottom: 12px;
+      font-family: inherit;
+      resize: none;
+    }
+    
+    .answer-container {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 16px;
+    }
+    
+    .answer-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+    
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+      </svg>
+      <span class="app-title">ScholarOwl</span>
+    </div>
+  </div>
+  
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="summarize">Summarize</button>
+    <button class="tab-btn" data-tab="citation">Citation</button>
+    <button class="tab-btn" data-tab="assistant">Assistant</button>
+  </div>
+  
+  <!-- Status Message -->
+  <div id="status-message" class="status-message"></div>
+  
+  <!-- Tab Content -->
+  <div class="tab-content">
+    <!-- Paper Placeholder (when no paper is detected) -->
+    <div id="paper-placeholder" class="paper-placeholder hidden">
+      No research paper detected on this page. <br>
+      Navigate to a Google Scholar paper to use ScholarOwl.
+    </div>
+    
+    <!-- Paper Details -->
+    <div id="paper-details" class="paper-details">
+      <div id="paper-title" class="paper-title">Paper Title Loading...</div>
+      <div class="paper-meta">
+        <div id="paper-authors">Authors Loading...</div>
+        <div id="paper-citations">0 Citations</div>
+      </div>
+      <div id="paper-venue" class="paper-venue"></div>
+    </div>
+    
+    <!-- Summarize Tab -->
+    <div id="summarize-tab" class="tab-pane active">
+      <button id="generate-summary-btn" disabled>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        Generate Summary
+      </button>
+      
+      <!-- Loading State -->
+      <div id="summary-loading" class="loading hidden">
+        <div class="spinner"></div>
+        <div>Generating summary...</div>
+      </div>
+      
+      <!-- Summary Content -->
+      <div id="summary-content" class="summary-content hidden">
+        <div class="summary-box">
+          <div class="summary-title">Summary</div>
+          <div id="summary-text"></div>
+          
+          <div class="key-points">
+            <div class="summary-title">Key Points</div>
+            <ul id="key-points-list" class="key-points-list"></ul>
+          </div>
+        </div>
+        
+        <div class="action-row">
+          <button id="copy-summary-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            Copy
+          </button>
+          <button id="save-summary-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Citation Tab -->
+    <div id="citation-tab" class="tab-pane">
+      <select id="citation-style" class="citation-style-select">
+        <option value="apa">APA Format</option>
+        <option value="mla">MLA Format</option>
+        <option value="chicago">Chicago Format</option>
+        <option value="ieee">IEEE Format</option>
+      </select>
+      
+      <button id="generate-citation-btn" disabled>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+        </svg>
+        Generate Citation
+      </button>
+      
+      <!-- Loading State -->
+      <div id="citation-loading" class="loading hidden">
+        <div class="spinner"></div>
+        <div>Generating citation...</div>
+      </div>
+      
+      <!-- Citation Content -->
+      <div id="citation-content" class="citation-content hidden">
+        <div id="citation-text" class="citation-text"></div>
+        
+        <div class="action-row">
+          <button id="copy-citation-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            Copy
+          </button>
+          <button id="insert-citation-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            Insert
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Assistant Tab -->
+    <div id="assistant-tab" class="tab-pane">
+      <textarea id="question-input" class="question-input" rows="3" placeholder="Ask a question about this paper..."></textarea>
+      
+      <button id="ask-question-btn" disabled>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Ask Question
+      </button>
+      
+      <!-- Loading State -->
+      <div id="assistant-loading" class="loading hidden">
+        <div class="spinner"></div>
+        <div>Thinking...</div>
+      </div>
+      
+      <!-- Answer Container -->
+      <div id="answer-container" class="answer-container hidden">
+        <div class="answer-title">Answer</div>
+        <div id="answer-text"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- JavaScript -->
+  <script src="popup.js"></script>
+</body>
+</html>

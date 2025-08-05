@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScholarOwl - Google Docs Assistant</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #6366f1;
+      --primary-dark: #4338ca;
+      --surface: #ffffff;
+      --background: #f9fafb;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --text-light: #4b5563;
+      --error: #ef4444;
+      --success: #10b981;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      background-color: var(--background);
+      width: 400px;
+      height: 600px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* Header */
+    .header {
+      background-color: var(--primary);
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .app-title {
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+    }
+    
+    .logo-icon {
+      width: 24px;
+      height: 24px;
+      margin-right: 8px;
+    }
+    
+    .subtitle {
+      font-size: 14px;
+      margin-top: 4px;
+      opacity: 0.9;
+    }
+    
+    /* Docs Options */
+    .docsOptions {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    
+    .option-group {
+      margin-bottom: 24px;
+    }
+    
+    .option-group h2 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    
+    /* Buttons */
+    .btn {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 10px 12px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: all 0.2s;
+    }
+    
+    .btn:hover {
+      background-color: var(--background);
+      border-color: var(--primary-light);
+    }
+    
+    .btn.primary {
+      background-color: var(--primary);
+      border-color: var(--primary-dark);
+      color: white;
+    }
+    
+    .btn.primary:hover {
+      background-color: var(--primary-dark);
+    }
+    
+    .icon {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      margin-right: 8px;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+    }
+    
+    .icon.search {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>');
+    }
+    
+    .btn:not(.primary) .icon.search {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="%234f46e5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>');
+    }
+    
+    .icon.document {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="%234f46e5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>');
+    }
+    
+    .icon.quote {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="%234f46e5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" /></svg>');
+    }
+    
+    .icon.list {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="%234f46e5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>');
+    }
+    
+    .icon.edit {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="%234f46e5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>');
+    }
+    
+    .icon.bulb {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="%234f46e5"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>');
+    }
+    
+    /* Footer */
+    .footer {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+    
+    .fullWidth {
+      width: 100%;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="app-title">
+      <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+      </svg>
+      ScholarOwl
+    </div>
+    <div class="subtitle">AI Research Assistant</div>
+  </div>
+  
+  <!-- Docs Options -->
+  <div class="docsOptions">
+    <div class="option-group">
+      <h2>Research</h2>
+      <button id="searchPapers" class="btn primary">
+        <span class="icon search"></span>Search Papers
+      </button>
+      <button id="analyzePaper" class="btn">
+        <span class="icon document"></span>Analyze Document
+      </button>
+    </div>
+    
+    <div class="option-group">
+      <h2>Citations</h2>
+      <button id="addCitation" class="btn">
+        <span class="icon quote"></span>Add Citation
+      </button>
+      <button id="formatBibliography" class="btn">
+        <span class="icon list"></span>Format Bibliography
+      </button>
+    </div>
+    
+    <div class="option-group">
+      <h2>Writing</h2>
+      <button id="improveText" class="btn">
+        <span class="icon edit"></span>Improve Selected Text
+      </button>
+      <button id="generateIdeas" class="btn">
+        <span class="icon bulb"></span>Generate Ideas
+      </button>
+    </div>
+  </div>
+  
+  <!-- Footer -->
+  <div class="footer">
+    <button id="openDocsPanel" class="btn primary fullWidth">
+      Open Full Assistant Panel
+    </button>
+  </div>
+  
+  <!-- JavaScript -->
+  <script src="docs_popup.js"></script>
+</body>
+</html>

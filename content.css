@@ -1,0 +1,130 @@
+/* ScholarOwl Button - Sleek Design with Animated Border */
+.scholarowl-button,
+.scholarowl-docs-button button {
+  --button-bg: #000000;
+  --border-color: #4fffb4;
+  --border-width: 2px;
+  --border-radius: 8px;
+  --button-height: 40px;
+
+  position: relative;
+  height: var(--button-height);
+  padding: 0 24px;
+  background-color: var(--button-bg);
+  border: none;
+  border-radius: var(--border-radius);
+
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+
+  cursor: pointer;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  transition: transform 0.2s ease;
+  z-index: 1;
+}
+
+/* Animated border effect */
+.scholarowl-button::before,
+.scholarowl-docs-button button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--border-radius);
+  padding: var(--border-width);
+  background: linear-gradient(
+    90deg,
+    var(--border-color) 0%,
+    #4affd1 25%,
+    #42e8ff 50%,
+    #4affd1 75%,
+    var(--border-color) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: border-rotate 3s linear infinite;
+  background-size: 300% 100%;
+}
+
+@keyframes border-rotate {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* Hover and active states */
+.scholarowl-button:hover,
+.scholarowl-docs-button button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 15px rgba(79, 255, 180, 0.2);
+}
+
+.scholarowl-button:active,
+.scholarowl-docs-button button:active {
+  transform: translateY(1px);
+}
+
+/* Add margin for Google Scholar button */
+.scholarowl-button {
+  margin-top: 14px;
+}
+
+/* Special styles for Google Docs integration */
+.scholarowl-docs-button {
+  display: inline-block;
+  margin-right: 10px;
+  position: relative;
+  vertical-align: middle;
+}
+
+/* Notification styling with navy theme */
+.scholarowl-notification {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  background: linear-gradient(135deg, #0a192f 0%, #172a46 100%);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 10px;
+  z-index: 10000;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transform: translateY(0);
+  animation: notification-appear 0.5s ease-out;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.scholarowl-notification.hide {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+@keyframes notification-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

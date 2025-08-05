@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to ScholarOwl</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #6366f1;
+      --primary-dark: #4338ca;
+      --surface: #ffffff;
+      --background: #f9fafb;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --text-light: #4b5563;
+      --success: #10b981;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text);
+      background-color: var(--background);
+      padding: 40px 20px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    
+    .container {
+      background-color: var(--surface);
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+      padding: 30px;
+    }
+    
+    .header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    
+    .header svg {
+      width: 48px;
+      height: 48px;
+      margin-right: 16px;
+      color: var(--primary);
+    }
+    
+    h1 {
+      font-size: 28px;
+      color: var(--primary);
+      margin-bottom: 20px;
+    }
+    
+    h2 {
+      font-size: 20px;
+      margin-top: 30px;
+      margin-bottom: 15px;
+      color: var(--primary-dark);
+    }
+    
+    p {
+      margin-bottom: 16px;
+    }
+    
+    .feature {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background-color: var(--background);
+    }
+    
+    .feature svg {
+      min-width: 24px;
+      height: 24px;
+      margin-right: 12px;
+      margin-top: 3px;
+      color: var(--primary);
+    }
+    
+    .feature-content {
+      flex: 1;
+    }
+    
+    .feature-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    
+    .steps {
+      margin: 20px 0;
+    }
+    
+    .step {
+      display: flex;
+      margin-bottom: 15px;
+    }
+    
+    .step-number {
+      background-color: var(--primary);
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+    
+    .footer {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-light);
+    }
+    
+    .button {
+      display: inline-block;
+      background-color: var(--primary);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 500;
+      margin-top: 20px;
+      transition: background-color 0.2s;
+    }
+    
+    .button:hover {
+      background-color: var(--primary-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+      </svg>
+      <h1>Welcome to Schowl</h1>
+    </div>
+    
+    <p>Thank you for installing Schowl, your AI-powered research assistant! Schowl makes academic research easier by helping you understand papers, generate citations, and answer questions about research.</p>
+    
+    <h2>Key Features</h2>
+    
+    <div class="feature">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+      <div class="feature-content">
+        <div class="feature-title">AI-powered Summarization</div>
+        <div>Get concise summaries and key points from research papers with one click.</div>
+      </div>
+    </div>
+    
+    <div class="feature">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+      </svg>
+      <div class="feature-content">
+        <div class="feature-title">Accurate Citations</div>
+        <div>Generate citations in APA, MLA, Chicago, and IEEE formats without the hassle.</div>
+      </div>
+    </div>
+    
+    <div class="feature">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <div class="feature-content">
+        <div class="feature-title">Research Assistant</div>
+        <div>Ask questions about papers and get intelligent answers to deepen your understanding.</div>
+      </div>
+    </div>
+    
+    <h2>How to Get Started</h2>
+    
+    <div class="steps">
+      <div class="step">
+        <div class="step-number">1</div>
+        <div>Navigate to a research paper on <strong>Google Scholar</strong>.</div>
+      </div>
+      
+      <div class="step">
+        <div class="step-number">2</div>
+        <div>Click the <strong>"AI Summarize"</strong> button that appears on the paper page, or click the Schowl extension icon in your browser toolbar.</div>
+      </div>
+      
+      <div class="step">
+        <div class="step-number">3</div>
+        <div>Use the tabs in the extension popup to <strong>generate summaries</strong>, <strong>create citations</strong>, or <strong>ask questions</strong> about the paper.</div>
+      </div>
+      
+      <div class="step">
+        <div class="step-number">4</div>
+        <div>When working in <strong>Google Docs</strong>, use the ScholarOwl button in the toolbar to insert citations directly into your document.</div>
+      </div>
+    </div>
+    
+    <p>We're constantly improving ScholarOwl to make academic research more efficient. If you have any feedback or suggestions, please let us know!</p>
+    
+    <div style="text-align: center;">
+      <a href="https://schowl.framer.website" class="button" target="_blank">Visit Our Website</a>
+    </div>
+    
+    <div class="footer">
+      <p>ScholarOwl &copy; 2023 | AI Research Assistant for Students and Researchers</p>
+    </div>
+  </div>
+</body>
+</html>

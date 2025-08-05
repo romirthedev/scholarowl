@@ -1,0 +1,735 @@
+// ScholarOwl Background Script
+
+// Google Gemini API Key
+const GEMINI_API_KEY = 'AIzaSyDJzAJF422SyZ99Z6CGihnJqKIDlQn4CfM';
+
+// The base URL for API requests - dynamically set for development vs production
+/*
+const API_BASE_URL = (function() {
+  // For local development
+  if (chrome.runtime.getManifest().version_name === 'dev' || 
+      chrome.runtime.getManifest().version.includes('dev')) {
+    return 'http://localhost:8080/api';
+  }
+  // For production - use the domain from the host_permissions in manifest.json
+  const allowedHosts = chrome.runtime.getManifest().host_permissions || [];
+  const replitHost = allowedHosts.find(host => host.includes('replit.app'));
+  
+  if (replitHost) {
+    // Extract the domain from the host permission URL pattern
+    const hostDomain = replitHost.replace('*://', '').replace('/*', '');
+    return `https://${hostDomain}/api`;
+  }
+  
+  // Fallback to the hardcoded domain
+  return 'https://e25c59d6-2ffa-4b09-b4c1-4e5cd920424a-00-jjath4ln0818.worf.replit.dev/api';
+})();
+*/
+
+// Only for replit deployment
+const API_BASE_URL = 'https://e25c59d6-2ffa-4b09-b4c1-4e5cd920424a-00-jjath4ln0818.worf.replit.dev/api';
+
+// Listen for extension installation or update
+chrome.runtime.onInstalled.addListener(details => {
+  if (details.reason === 'install') {
+    // Open the welcome page for new installations
+    chrome.tabs.create({ url: 'welcome.html' });
+  }
+});
+
+// Listen for messages from content script or popup
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  console.log('ScholarOwl background: Received message', message.action);
+  
+  switch (message.action) {
+    case 'openPopup':
+      // This is a request to open the popup
+      console.log('ScholarOwl background: Opening popup');
+      try {
+        // Determine which popup to show based on the page
+        if (sender.tab) {
+          const url = new URL(sender.tab.url);
+          
+          // Set the appropriate popup for Google Docs vs Google Scholar
+          if (url.hostname === 'docs.google.com') {
+            chrome.action.setPopup({ 
+              tabId: sender.tab.id, 
+              popup: 'docs_interface.html' 
+            }, () => {
+              // After setting the popup, open it
+              chrome.action.openPopup();
+            });
+          } else {
+            // Default popup for Google Scholar or other pages
+            chrome.action.setPopup({ 
+              tabId: sender.tab.id, 
+              popup: 'popup.html' 
+            }, () => {
+              // After setting the popup, open it
+              chrome.action.openPopup();
+            });
+          }
+        } else {
+          // If no tab info, just try to open the default popup
+          chrome.action.openPopup();
+        }
+      } catch (error) {
+        console.error('ScholarOwl background: Failed to open popup', error);
+        // If we can't open the popup, we'll show a notification in the content script
+        if (sender.tab) {
+          chrome.tabs.sendMessage(sender.tab.id, { 
+            action: 'showNotification', 
+            message: 'Click the ScholarOwl icon in your browser toolbar to continue'
+          });
+        }
+      }
+      break;
+    
+      case 'generateCitation':
+        console.log('ScholarOwl background: Generating citation from request');
+        generateCitation(message.data)
+          .then(result => {
+            sendResponse({ 
+              apa: result.apa, 
+              mla: result.mla, 
+              chicago: result.chicago, 
+              ieee: result.ieee 
+            });
+          })
+          .catch(err => {
+            console.error('ScholarOwl background: Citation generation failed', err);
+            sendResponse({ error: err.message });
+          });
+        return true;
+            
+
+      default:
+        console.warn('ScholarOwl background: Unknown message action', message.action);
+    
+      case 'getPaperInfo':
+      // Check if we have stored paper info
+      chrome.storage.local.get(['currentPaper'], (result) => {
+        if (result.currentPaper) {
+          console.log('ScholarOwl background: Found stored paper info');
+          sendResponse({ paper: result.currentPaper });
+        } else {
+          console.log('ScholarOwl background: No stored paper info, asking content script');
+          // If no stored paper, try to get it from the content script
+          if (sender.tab) {
+            chrome.tabs.sendMessage(sender.tab.id, { action: 'getPaperInfo' }, (response) => {
+              sendResponse(response);
+            });
+          } else {
+            sendResponse({ paper: null });
+          }
+        }
+      });
+      return true; // Keep the message channel open for the async response
+    
+    case 'extractPdfText':
+      console.log('ScholarOwl background: Extracting PDF text');
+      extractPdfText(message.pdfUrl)
+        .then(result => {
+          console.log('ScholarOwl background: PDF text extracted');
+          sendResponse(result);
+        })
+        .catch(error => {
+          console.error('ScholarOwl background: PDF text extraction error', error);
+          sendResponse({ error: error.message });
+        });
+      return true; // Keep the message channel open for the async response
+
+    case 'summarizePaper':
+      // Handle paper summarization
+      console.log('ScholarOwl background: Summarizing paper');
+      summarizePaper(message.data)
+        .then(result => {
+          console.log('ScholarOwl background: Summary generated');
+          sendResponse(result);
+        })
+        .catch(error => {
+          console.error('ScholarOwl background: Summary error', error);
+          sendResponse({ error: error.message });
+        });
+      return true; // Keep the message channel open for the async response
+      
+    case 'askQuestion':
+      // Handle AI assistant questions
+      console.log('ScholarOwl background: Processing question');
+      askQuestion(message.data.question, message.data.context)
+        .then(result => {
+          console.log('ScholarOwl background: Question answered');
+          sendResponse(result);
+        })
+        .catch(error => {
+          console.error('ScholarOwl background: Question error', error);
+          sendResponse({ error: error.message });
+        });
+      return true; // Keep the message channel open for the async response
+      
+    case 'clearCurrentPaper':
+      // Clear the stored paper info
+      console.log('ScholarOwl background: Clearing current paper');
+      chrome.storage.local.remove(['currentPaper'], () => {
+        sendResponse({ success: true });
+      });
+      return true; // Keep the message channel open for the async response
+
+    case 'SEARCH_PAPERS':
+        (async () => {
+          try {
+            const url = `https://api.semanticscholar.org/graph/v1/paper/search`
+                      + `?query=${encodeURIComponent(message.query)}`
+                      + `&limit=10`
+                      + `&fields=paperId,title,authors,year`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            // data.data is an array of papers
+            sendResponse({ papers: data.data });
+          } catch (err) {
+            console.error('Search error:', err);
+            sendResponse({ error: err.message });
+          }
+        })();
+        return true;  // keep message channel open
+
+    case 'writingTask':
+      // Handle writing task in Google Docs
+      console.log('background: writingTask received', message.task);
+      improveWriting(message.task, message.text)
+        .then(res => sendResponse({ result: res }))
+        .catch(error => sendResponse({ error: error.message }));
+      return true; // Keep the message channel open for the async response
+    
+    /*
+    case 'getDocsSelection':
+      chrome.tabs.sendMessage(
+        sender.tab.id,
+        { action: 'getDocsSelection' },
+        sendResponse
+      );
+      return true; // Keep the message channel open for the async response
+    */
+  }
+});
+
+// Summarize a paper
+async function summarizePaper(paperData) {
+  try {
+    const { id, text } = paperData;
+    
+    if (!id || !text) {
+      console.error('ScholarOwl background: Missing paper data', paperData);
+      throw new Error('Missing required paper information');
+    }
+    
+    console.log(`ScholarOwl background: Summarizing paper ID ${id}, text length: ${text.length}`);
+    
+    // Check storage first to see if we already have a summary
+    const storedData = await chrome.storage.local.get(['summaries']);
+    const summaries = storedData.summaries || {};
+    
+     if (summaries[id]) {
+      console.log('ScholarOwl background: Found cached summary for paper');
+      return summaries[id];
+     }
+    
+    console.log('ScholarOwl background: Using entire text as summary');
+    const shortSummary = await generateSummaryWithLlama(text);
+    const keyPoints = await extractKeyPoints(text);
+    
+    // now we let all the text as "shortSummary"
+    const summaryData = {
+      paperId: id,
+      shortSummary, 
+      offline: true,
+      keyPoints: keyPoints,
+    };
+
+    // local storage
+    summaries[id] = summaryData;
+    await chrome.storage.local.set({ summaries });
+
+    return summaryData;
+    
+    
+  } catch (error) {
+    console.error('ScholarOwl background: Error summarizing paper:', error);
+    
+    // Fallback to a simple summary extraction
+    console.log('ScholarOwl background: Using fallback summary generator');
+    const simpleSummary = {
+      paperId: paperData.id,
+      shortSummary: extractSummary(paperData.text),
+      keyPoints: await extractKeyPoints(paperData.text),
+      offline: true // Flag to indicate this is a fallback
+    };
+    
+    return simpleSummary;
+  }
+}
+
+// Generate a citation for a paper
+async function generateCitation(paperData) {
+  try {
+    if (!paperData || !paperData.id) {
+      console.error('ScholarOwl background: Missing paper data for citation', paperData);
+      throw new Error('Missing required paper information');
+    }
+    
+    console.log(`ScholarOwl background: Generating citation for paper ID ${paperData.id}`);
+    
+    // Check storage first to see if we already have citations
+    const storedData = await chrome.storage.local.get(['citations']);
+    const citations = storedData.citations || {};
+    
+    /* if (citations[paperData.id]) {
+      console.log('ScholarOwl background: Found cached citation');
+      return citations[paperData.id];
+    }
+    */
+    console.log(`ScholarOwl background: Calling API at ${API_BASE_URL}/citations/generate`);
+    
+    // Set up request with timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    
+    try {
+      // Make API request to your backend
+      const response = await fetch(`${API_BASE_URL}/citations/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(paperData),
+        signal: controller.signal
+      });
+      
+      // Clear the timeout
+      clearTimeout(timeoutId);
+      
+      console.log('ScholarOwl background: Citation API response status:', response.status);
+      
+      if (!response.ok) {
+        let errorMessage = 'Failed to generate citation';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch (e) {
+          // If can't parse as JSON, use status text
+          errorMessage = `Server error: ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
+      }
+      
+      const citationData = await response.json();
+      console.log('ScholarOwl background: Citation generated successfully');
+      
+      // Store in local storage for future use
+      citations[paperData.id] = citationData;
+      await chrome.storage.local.set({ citations });
+      console.log(citationData)
+      return citationData;
+    } catch (fetchError) {
+      // Handle abort/timeout specifically
+      if (fetchError.name === 'AbortError') {
+        throw new Error('API request timed out. Please try again later.');
+      }
+      throw fetchError; // Re-throw other errors
+    }
+  } catch (error) {
+    console.error('ScholarOwl background: Error generating citation:', error);
+    
+    // Fallback to a simple citation generator
+    console.log('ScholarOwl background: Using fallback citation generator');
+    return {
+      id: generateId(),
+      paperId: paperData.id,
+      apa: formatAPACitation(paperData),
+      mla: formatMLACitation(paperData),
+      chicago: formatChicagoCitation(paperData),
+      ieee: formatIEEECitation(paperData),
+      offline: true // Flag to indicate this is a fallback
+    };
+  }
+}
+
+// Ask a question about a paper
+async function askQuestion(question, context) {
+  console.log('ScholarOwl background: Using Gemini API');
+
+  let ctx = context || '';
+  if (ctx.length > 10000) {
+    const head = ctx.slice(0, 5000);
+    const tail = ctx.slice(-5000);
+    ctx = head + '\n...\n' + tail;
+    console.log(`[ScholarOwl] ✂ Trimmed context to ${ctx.length} chars (head + tail)`);
+  }
+  console.log('[ScholarOwl] Context head preview:\n',
+              ctx.slice(0, 500));                
+  console.log('[ScholarOwl] Context tail preview:\n',
+              ctx.slice(-500));
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+  const prompt = `
+You are ScholarOwl, an academic assistant.
+
+You are given a research article ("Context") and a "Question" from a user.
+
+1. If the Context includes enough information to answer, do so clearly.
+   - You may use inferred conclusions if no explicit section is marked.
+   - If you find a likely summary/conclusion section, use it.
+
+2. If the Context truly lacks relevant information:
+   - You may still answer using general academic knowledge.
+   - In this case, begin your reply with:
+     "Note: This information is not found in the article."
+     <add a line break>
+     <your answer here>
+
+Restrictions:   
+- Use plain text only (no Markdown or smart quotes).  
+- Separate the note and the answer with a newline.  
+- Keep answers concise and factually correct.
+
+Context: ${ctx}
+
+Question: ${question}
+  `;
+
+  try {
+    const requestBody = {
+      contents: [{
+        parts: [{
+          text: prompt
+        }]
+      }]
+    };
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      signal: controller.signal,
+      body: JSON.stringify(requestBody)
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err?.error?.message || 'Gemini API failed');
+    }
+
+    const result = await response.json();
+    const raw = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    
+    console.log(raw);
+    return raw;
+
+  } catch (error) {
+    clearTimeout(timeoutId);
+    console.error('Gemini error:', error);
+    return { answer: 'Sorry, the AI service is currently unavailable.', offline: true };
+  }
+}
+
+
+// Helper function to generate a unique ID
+function generateId() {
+  return 'id-' + Math.random().toString(36).substring(2, 15);
+}
+
+// Helper function to extract a simple summary from text
+function extractSummary(text) {
+  if (!text || text.length < 50) {
+    return 'Not enough text to generate a summary.';
+  }
+  
+  // For fallback, just use the first paragraph or 200 characters
+  const firstParagraph = text.split('\n\n')[0].trim();
+  if (firstParagraph.length > 200) {
+    return firstParagraph.substring(0, 197) + '...';
+  }
+  return firstParagraph;
+}
+
+// Helper function to extract simple key points
+async function extractKeyPoints(text) {
+  const maxPoints = 5;
+  if (!text || text.length < 100) {
+    return [{ 
+      icon: 'science',
+      iconColor: 'primary',
+      text: 'Not enough text to generate key points.' 
+    }];
+  }
+
+  const snippet = text.slice(0, 4000);
+  
+  try {
+    const requestBody = {
+      contents: [{
+        parts: [{
+          text: `Here is an academic article:\n\n${snippet}\n\nPlease extract the top ${maxPoints} key points from this text. Return each point as a bullet starting with "- " on a new line. Focus on the main findings, methodology, and conclusions.`
+        }]
+      }]
+    };
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(requestBody)
+    });
+
+    if (!response.ok) {
+      throw new Error(`API error ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const lines = rawText.trim().split(/\r?\n/);
+    const bulletLines = lines.filter(line => /^\s*[-–•]\s*/.test(line));
+    const cleaned = bulletLines.map(line => line.replace(/^\s*[-–•]\s*/, "").replace(/\*\*/g, "").trim());
+    const nonempty = cleaned.filter(line => line.length > 0);
+    const sliced = nonempty.slice(0, maxPoints);
+
+    const points = sliced.map(point => ({
+      icon: 'science',
+      iconColor: 'primary',
+      text: point
+    }));
+    
+    if (points.length === 0) {
+      return [{
+        icon: 'science',
+        iconColor: 'primary',
+        text: 'No key points could be extracted from the text.'
+      }];
+    }
+
+    return points;
+  } catch (err) {
+    console.error('extractKeyPoints error:', err);
+    return [{
+      icon: 'science',
+      iconColor: 'primary',
+      text: 'Unable to extract key points at this time.'
+    }];
+  }
+}
+
+// Helper: summarize via Llama (grow)
+async function generateSummaryWithLlama(text) {
+  if (!text || text.length < 100) {
+    return 'Not enough content to summarize.';
+  }
+
+  const snippet = text.slice(0, 4000);  // 4000-char context
+  console.log('[Gemini] Sending summary request…');
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30_000);
+
+  try {
+    const requestBody = {
+      contents: [{
+        parts: [{
+          text: `Please provide a clear, concise summary of this academic text in exactly 3-5 complete sentences. Focus only on the main findings, key concepts, and conclusions that are explicitly stated in the text. Do not use placeholders or indicate missing information - work with what is provided:\n\n${snippet}`
+        }]
+      }]
+    };
+
+    console.log('[Gemini] Request body:', JSON.stringify(requestBody, null, 2));
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      signal: controller.signal,
+      body: JSON.stringify(requestBody)
+    });
+
+    clearTimeout(timeoutId);
+
+    // Check for non-200 response
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('[Gemini] Error response:', errorText);
+      const msg = `Summary API error HTTP ${response.status}: ${errorText}`;
+      console.warn('[Gemini] ' + msg);
+      throw new Error(msg);
+    }
+
+    const result = await response.json();
+    console.log('[Gemini] Raw result =>', result);
+
+    // Check for API errors
+    if (result.error) {
+      const msg = result.error.message || JSON.stringify(result.error);
+      throw new Error('Gemini API error: ' + msg);
+    }
+
+    // Extract summary from Gemini response
+    const summary = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    
+    if (!summary) {
+      throw new Error('Gemini returned an unexpected payload.');
+    }
+
+    return summary;
+
+  } catch (err) {
+    clearTimeout(timeoutId);
+    console.error('[Gemini] generateSummary error:', err);
+    return 'Failed to generate summary using AI.';
+  }
+}
+
+
+// Format a paper citation in APA style
+function formatAPACitation(paper) {
+  const { authors, title, year, venue } = paper;
+  return `${authors}. (${year}). ${title}. ${venue}.`;
+}
+
+// Format a paper citation in MLA style
+function formatMLACitation(paper) {
+  const { authors, title, venue, year } = paper;
+  return `${authors}. "${title}." ${venue}, ${year}.`;
+}
+
+// Format a paper citation in Chicago style
+function formatChicagoCitation(paper) {
+  const { authors, title, venue, year } = paper;
+  return `${authors}. "${title}." ${venue} (${year}).`;
+}
+
+// Format a paper citation in IEEE style
+function formatIEEECitation(paper) {
+  const { authors, title, venue, year } = paper;
+  return `${authors}, "${title}," ${venue}, ${year}.`;
+}
+
+// Extract text from PDF
+async function extractPdfText(pdfUrl) {
+  if (!pdfUrl || !pdfUrl.startsWith('http')) {
+    return { error: 'Invalid PDF url' };
+  }
+
+  // Try backend with URL 
+  try {
+    const res = await fetch(`${API_BASE_URL}/extract_pdf_text`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pdfUrl })
+    });
+    return await res.json();  
+  } catch (e) {
+    console.warn('extract_pdf_text threw:', e.message);
+  }
+
+  // Fallback: browser downloads PDF 
+  try {
+    const direct = await fetch(pdfUrl, {
+      headers: {
+        // Many servers allow with normal UA + Referer
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+          '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        Referer: new URL(pdfUrl).origin
+      }
+    });
+
+    if (!direct.ok) {
+      return { error: `PDF server returned HTTP ${direct.status}` };
+    }
+
+    // Read as ArrayBuffer → Base64
+    const buffer = await direct.arrayBuffer();
+    const base64  = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+
+    // ---------- 2-A)  Send raw bytes back to backend ----------
+    const rawRes = await fetch(`${API_BASE_URL}/extract_pdf_raw`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: pdfUrl.split('/').pop(), b64: base64 })
+    });
+
+    if (!rawRes.ok) {
+      return { error: `Raw-API HTTP ${rawRes.status}` };
+    }
+    const rawData = await rawRes.json();           // { text }
+    if (rawData?.text) return { text: rawData.text };
+
+    return { error: 'Backend returned no text' };
+  } catch (err) {
+    console.error('Direct fetch + raw post failed:', err);
+    return { error: err.message };
+  }
+}
+
+
+async function improveWriting(task, text) {
+  const prompts = {
+    improve: `You are an academic writing assistant. Revise the given text to improve clarity, flow, and style.
+              Return your response in the following format:
+              [Revised Version]
+              <Your revised version here>
+              [Revision Strategy]
+              Explain the key improvements you made, such as word choices, sentence restructuring, or tone adjustment. Use plain English without formatting or symbols.`,
+    grammar: `You are a proofreader. Correct the grammar and spelling issues in the text.
+              Return your response in the following format:
+              [Revised Version]
+              <Your corrected version here>
+              [Revision Strategy]
+              Explain the key grammatical or spelling corrections you made. Use clear, plain English without formatting or symbols.`,
+    suggest: `You are a writing coach. Provide specific and helpful suggestions to improve the text. Be concise and clear. Do not include emojis or bold symbols.`
+  };
+
+  const systemPrompt = prompts[task] || prompts.improve;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    const requestBody = {
+      contents: [{
+        parts: [{
+          text: `${systemPrompt}\n\nHere is the text to revise:\n\n${text}`
+        }]
+      }]
+    };
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      signal: controller.signal,
+      body: JSON.stringify(requestBody)
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err?.error?.message || 'AI request failed');
+    }
+
+    const result = await response.json();
+    return result.candidates?.[0]?.content?.parts?.[0]?.text || 'No response from AI';
+  } catch (error) {
+    clearTimeout(timeoutId);
+    console.error('improveWriting error:', error.message);
+    return `Error: ${error.message}`;
+  }
+}
