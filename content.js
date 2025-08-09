@@ -1,17 +1,29 @@
 // ScholarOwl Content Script
 
+console.log('ScholarOwl: Content script loaded on', window.location.href);
+
 // Main execution
 (async function() {
   // Determine which page we're on
   const url = window.location.href;
   const host = window.location.hostname;
   
+  console.log('ScholarOwl: Detected host:', host);
+  
   if (host === 'scholar.google.com') {
     // Google Scholar
+    console.log('ScholarOwl: Initializing for Google Scholar');
     handleGoogleScholar();
   } else if (host === 'docs.google.com') {
     // Google Docs
+    console.log('ScholarOwl: Initializing for Google Docs');
     handleGoogleDocs();
+  } else if (host === 'www.google.com' || host === 'google.com') {
+    // Google Search
+    console.log('ScholarOwl: Initializing for Google Search');
+    handleGoogleSearch();
+  } else {
+    console.log('ScholarOwl: Unknown host, not initializing');
   }
   
   // Listen for messages from popup or background
@@ -34,10 +46,24 @@ function handleMessages(message, sender, sendResponse) {
         
       case 'getPaperText':
         // Extract the paper text from the current page
-        console.log('ScholarOwl content: Extracting paper text');
-        const paperText = extractPaperText();
-        console.log('ScholarOwl content: Paper text extracted, length:', paperText.length);
-        sendResponse({ text: paperText });
+        console.log('ScholarOwl content: Extracting paper text for host:', window.location.hostname);
+        const paperTextResult = extractPaperText();
+        
+        // Check if it's a promise (for Google Search pages)
+        if (paperTextResult instanceof Promise) {
+          paperTextResult.then(text => {
+            console.log('ScholarOwl content: Paper text extracted (async), length:', text ? text.length : 0, 'text preview:', text ? text.substring(0, 100) + '...' : 'empty');
+            sendResponse({ text: text });
+          }).catch(error => {
+            console.error('ScholarOwl content: Error extracting paper text:', error);
+            sendResponse({ text: '', error: error.message });
+          });
+          return true; // Keep message channel open for async response
+        } else {
+          // Synchronous response
+          console.log('ScholarOwl content: Paper text extracted (sync), length:', paperTextResult ? paperTextResult.length : 0, 'text preview:', paperTextResult ? paperTextResult.substring(0, 100) + '...' : 'empty');
+          sendResponse({ text: paperTextResult });
+        }
         break;
         
       case 'openDocsInterface':
@@ -869,6 +895,41 @@ function extractPaperText() {
     // We would need to get the selected text or paragraph
     // For now, return an empty string
     return '';
+  } else if (host === 'www.google.com' || host === 'google.com') {
+    // For Google Search pages, try to get stored paper info and return its text
+    // This will work with the stored search result data
+    return new Promise((resolve) => {
+      chrome.storage.local.get(['currentPaper'], (result) => {
+        console.log('ScholarOwl content: Checking stored paper for Google Search:', result);
+        
+        if (result.currentPaper) {
+          // Check if it's from Google Search or has valid text
+          if (result.currentPaper.source === 'google-search' || result.currentPaper.text || result.currentPaper.abstract) {
+            const text = result.currentPaper.text || result.currentPaper.abstract || result.currentPaper.title || '';
+            console.log('ScholarOwl content: Using stored paper text, length:', text.length);
+            resolve(text);
+            return;
+          }
+        }
+        
+        console.log('ScholarOwl content: No valid stored paper, using fallback');
+        // Fallback: try to extract some text from the current page
+        const mainContent = document.querySelector('main') || 
+                           document.querySelector('#main') || 
+                           document.querySelector('.main-content') ||
+                           document.body;
+        
+        if (mainContent) {
+          // Get a reasonable amount of text from the page
+          const text = mainContent.textContent.trim().substring(0, 2000);
+          console.log('ScholarOwl content: Using fallback text extraction, length:', text.length);
+          resolve(text);
+        } else {
+          console.log('ScholarOwl content: No text available, returning empty string');
+          resolve('No text available for this page.');
+        }
+      });
+    });
   }
   
   return '';
@@ -1256,4 +1317,242 @@ async function fetchPdfAsBase64(url) {
   const blob = await fetch(url).then(r => r.blob()); 
   const buffer = await blob.arrayBuffer();
   return btoa(String.fromCharCode(...new Uint8Array(buffer)));
+}
+
+// Handle Google Search pages
+function handleGoogleSearch() {
+  console.log('ScholarOwl: Handling Google Search page');
+  
+  // Add a delay to ensure the page is fully loaded
+  setTimeout(() => {
+    console.log('ScholarOwl: Starting to process Google Search results');
+    
+    // Process existing results first
+    processGoogleSearchResults();
+    
+    // Create a mutation observer to handle dynamically loaded results
+    const observer = new MutationObserver((mutations) => {
+      console.log('ScholarOwl: Mutation detected on Google Search');
+      processGoogleSearchResults();
+    });
+    
+    // Start observing the search results container
+    const resultsContainer = document.querySelector('#search') || 
+                           document.querySelector('#rso') || 
+                           document.querySelector('#center_col') ||
+                           document.body;
+    
+    if (resultsContainer) {
+      observer.observe(resultsContainer, { childList: true, subtree: true });
+      console.log('ScholarOwl: Observing search results container');
+    }
+    
+  }, 2000); // Wait 2 seconds for page to load
+}
+
+// Process Google Search results
+function processGoogleSearchResults() {
+  // Try multiple selectors to find search results
+  const selectors = [
+    '.g:not(.scholarowl-processed)',
+    '.tF2Cxc:not(.scholarowl-processed)',
+    '.rc:not(.scholarowl-processed)',
+    'div[data-ved]:not(.scholarowl-processed)'
+  ];
+  
+  let results = [];
+  for (const selector of selectors) {
+    results = document.querySelectorAll(selector);
+    if (results.length > 0) {
+      console.log(`ScholarOwl: Found ${results.length} results with selector: ${selector}`);
+      break;
+    }
+  }
+  
+  if (results.length === 0) {
+    console.log('ScholarOwl: No search results found');
+    return;
+  }
+  
+  // Process ALL results, not just the first 3
+  results.forEach((result, index) => {
+    console.log(`ScholarOwl: Processing result ${index + 1}`);
+    
+    // Only add buttons to valid web results (not knowledge panels, ads, etc.)
+    if (isValidWebResult(result)) {
+      addGoogleSearchButton(result);
+      console.log(`ScholarOwl: Added button to result ${index + 1}`);
+    }
+    
+    // Mark as processed to avoid duplicate buttons
+    result.classList.add('scholarowl-processed');
+  });
+}
+
+// Check if this is a valid web result (not ads, knowledge panels, etc.)
+function isValidWebResult(resultElement) {
+  if (!resultElement) {
+    return false;
+  }
+  
+  // Must have a proper link to an external website
+  const link = resultElement.querySelector('a[href]') || resultElement.querySelector('h3 a');
+  if (!link || !link.href) {
+    return false;
+  }
+  
+  const url = link.href;
+  
+  // Must be HTTP/HTTPS URL
+  if (!url.startsWith('http')) {
+    return false;
+  }
+  
+  // Exclude obvious Google services and ads
+  const excludedPatterns = [
+    'accounts.google.com',
+    'support.google.com',
+    'policies.google.com',
+    'maps.google.com',
+    'images.google.com'
+  ];
+  
+  // Check if URL is from excluded domains
+  if (excludedPatterns.some(pattern => url.includes(pattern))) {
+    return false;
+  }
+  
+  // Check for ads
+  if (resultElement.querySelector('[data-text-ad]') || 
+      resultElement.textContent.toLowerCase().includes('sponsored')) {
+    return false;
+  }
+  
+  return true;
+}
+
+// Add ScholarOwl button to Google Search results
+function addGoogleSearchButton(container) {
+  console.log('ScholarOwl: Attempting to add button to container');
+  
+  // If no container is provided, exit
+  if (!container) {
+    console.error('ScholarOwl: No container provided to addGoogleSearchButton');
+    return;
+  }
+  
+  // Check if this container already has our button
+  if (container.querySelector('.scholarowl-button')) {
+    console.log('ScholarOwl: Button already exists in this container');
+    return;
+  }
+  
+  // Find the main link in the result
+  const mainLink = container.querySelector('h3 a') || 
+                   container.querySelector('a[data-ved]') ||
+                   container.querySelector('a[href]');
+  
+  if (!mainLink) {
+    console.log('ScholarOwl: No main link found in search result');
+    return;
+  }
+  
+  const url = mainLink.href;
+  const title = mainLink.textContent.trim();
+  
+  if (!url || !title) {
+    console.log('ScholarOwl: URL or title missing from search result');
+    return;
+  }
+  
+  // Create button exactly like Google Scholar
+  const button = document.createElement('button');
+  button.className = 'scholarowl-button google-search';
+  button.title = 'Generate AI summary of this webpage';
+  button.textContent = 'Schowl';
+  
+  // Add click event (same as Scholar)
+  button.addEventListener('click', (event) => {
+    // Prevent event from bubbling up
+    event.preventDefault();
+    event.stopPropagation();
+    
+    console.log('ScholarOwl: Button clicked for:', url);
+    
+    // Store the current result element for later reference
+    chrome.storage.local.set({ 'currentSearchResult': container.innerHTML });
+    
+    // Extract info from this specific result
+    const resultInfo = extractResultInfoFromGoogleSearch(container);
+    
+    if (resultInfo) {
+      // Store the result info for the popup
+      chrome.storage.local.set({ 'currentPaper': resultInfo });
+      console.log('ScholarOwl: Stored search result info:', resultInfo);
+    }
+    
+    // Open extension popup
+    chrome.runtime.sendMessage({ action: 'openPopup' });
+    
+    return false;
+  });
+  
+  // Find a good place to insert the button (similar to Scholar)
+  let buttonContainer = container.querySelector('.TbwUpd, .qLRx3b, .iUh30, .byrV5b, .qzEoUe');
+  
+  if (buttonContainer) {
+    // Add the button to the existing cite/URL container
+    const buttonWrapper = document.createElement('span');
+    buttonWrapper.style.cssText = 'margin-left: 8px; display: inline-block;';
+    buttonWrapper.appendChild(button);
+    buttonContainer.appendChild(buttonWrapper);
+    console.log('ScholarOwl: Added button to cite area');
+  } else {
+    // Fallback: create our own container like in Scholar
+    const fallbackContainer = document.createElement('div');
+    fallbackContainer.style.cssText = 'margin: 8px 0; padding: 4px 0;';
+    fallbackContainer.appendChild(button);
+    container.appendChild(fallbackContainer);
+    console.log('ScholarOwl: Added button with fallback container');
+  }
+  
+  console.log('ScholarOwl: Successfully added button to Google Search result');
+}
+
+// Extract info from a Google Search result
+function extractResultInfoFromGoogleSearch(resultElement) {
+  if (!resultElement) return null;
+  
+  // Find title and URL
+  const titleLink = resultElement.querySelector('h3 a') || resultElement.querySelector('a[href]');
+  if (!titleLink) return null;
+  
+  const title = titleLink.textContent.trim();
+  const url = titleLink.href;
+  
+  // Try to find snippet/description
+  const snippetElement = resultElement.querySelector('[data-content-feature="1"]') || 
+                         resultElement.querySelector('.VwiC3b') ||
+                         resultElement.querySelector('.s3v9rd');
+  
+  let abstract = '';
+  if (snippetElement) {
+    abstract = snippetElement.textContent.trim();
+  }
+  
+  // Generate a unique ID for this result
+  const id = `google-search-${btoa(url).replace(/[^a-zA-Z0-9]/g, '').substring(0, 20)}`;
+  
+  return {
+    id: id,
+    title: title,
+    url: url,
+    source: 'google-search',
+    authors: '',
+    year: '',
+    venue: '',
+    abstract: abstract,
+    text: abstract || title, // Use abstract as initial text
+    citationCount: 0
+  };
 }

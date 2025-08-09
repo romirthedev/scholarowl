@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ScholarOwl - AI Research Assistant",
   "version": "1.0.0",
-  "description": "AI-powered research assistant that summarizes papers, generates citations, and helps with academic writing",
+  "description": "AI-powered research assistant that works across Google Search, Scholar, and Docs to summarize papers, generate citations, and help with academic writing",
   "icons": {
     "128": "icons/icon.svg"
   },
@@ -23,6 +23,8 @@
   "host_permissions": [
     "*://scholar.google.com/*",
     "*://docs.google.com/*",
+    "*://www.google.com/*",
+    "*://google.com/*",
     "https://api.semanticscholar.org/*",
     "https://generativelanguage.googleapis.com/*"
   ],
@@ -31,7 +33,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://scholar.google.com/*", "*://docs.google.com/*"],
+      "matches": ["*://scholar.google.com/*", "*://docs.google.com/*", "*://www.google.com/*", "*://google.com/*"],
       "js": ["content.js"],
       "css": ["content.css"]
     }
@@ -39,7 +41,7 @@
   "web_accessible_resources": [
     {
       "resources": ["icons/*"],
-      "matches": ["*://scholar.google.com/*", "*://docs.google.com/*"]
+      "matches": ["*://scholar.google.com/*", "*://docs.google.com/*", "*://www.google.com/*", "*://google.com/*"]
     },
     {
       "resources": ["pdfjs/*.mjs"],

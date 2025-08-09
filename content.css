@@ -128,3 +128,28 @@
     transform: translateY(0);
   }
 }
+
+/* Special styling for Google Search buttons */
+.scholarowl-button.google-search {
+  height: 32px;
+  padding: 0 16px;
+  font-size: 13px;
+  margin: 6px 0;
+  --button-height: 32px;
+}
+
+/* Ensure proper placement in Google Search results */
+.g .scholarowl-button.google-search {
+  vertical-align: middle;
+  margin-left: 8px;
+}
+
+/* Responsive adjustments for mobile Google Search */
+@media (max-width: 768px) {
+  .scholarowl-button.google-search {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
+    --button-height: 28px;
+  }
+}

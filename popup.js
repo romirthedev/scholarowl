@@ -447,8 +447,11 @@ async function handleAskQuestion() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     
     // Request paper text from content script
+    console.log('ScholarOwl popup: Requesting paper text from content script');
     const response = await chrome.tabs.sendMessage(tab.id, { action: 'getPaperText' });
+    console.log('ScholarOwl popup: Received response from content script:', response);
     let context = (response && response.text) ? response.text.trim() : '';
+    console.log('ScholarOwl popup: Initial context length:', context.length);
 
     if (currentPaper.pdfUrl) {                                             
       const pdfResp = await chrome.runtime.sendMessage({                 
@@ -460,7 +463,20 @@ async function handleAskQuestion() {
       }    
     }
     
-    if (!context) { throw new Error('Could not extract paper text'); }   
+    if (!context || context.length < 10) { 
+      // If no context from page, use the paper info we have
+      if (currentPaper) {
+        context = (currentPaper.abstract || currentPaper.text || currentPaper.title || 'This webpage').trim();
+        console.log('ScholarOwl popup: Using fallback context from currentPaper, length:', context.length);
+        
+        // If still very short, add more context
+        if (context.length < 20 && currentPaper.title) {
+          context = `Title: ${currentPaper.title}\nURL: ${currentPaper.url || ''}\nContent: ${context}`;
+        }
+      } else {
+        throw new Error('Could not extract paper text'); 
+      }
+    }   
     
     // Send to background script to ask question
     const result = await chrome.runtime.sendMessage({
