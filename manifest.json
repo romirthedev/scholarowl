@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ScholarOwl - AI Research Assistant",
   "version": "1.0.0",
-  "description": "AI-powered research assistant that works across Google Search, Scholar, and Docs to summarize papers, generate citations, and help with academic writing",
+  "description": "AI Research done Simple",
   "icons": {
     "128": "icons/icon.svg"
   },
