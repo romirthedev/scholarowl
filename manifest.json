@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "ScholarOwl - AI Research Assistant",
+  "name": "Schowl",
   "version": "1.0.0",
-  "description": "AI Research done Simple",
+  "description": "Research made Simple",
   "icons": {
     "128": "icons/icon.svg"
   },
@@ -16,7 +16,7 @@
     "storage",
     "tabs",
     "activeTab",
-    "scripting",
+
     "clipboardWrite",
     "clipboardRead"
   ],
