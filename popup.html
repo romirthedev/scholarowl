@@ -300,6 +300,88 @@
       color: var(--primary);
     }
     
+    /* Settings Tab */
+    .settings-section {
+      margin-bottom: 24px;
+    }
+    
+    .settings-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    
+    .api-key-input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin-bottom: 12px;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 12px;
+    }
+    
+    .instructions {
+      background-color: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    
+    .instructions h4 {
+      margin: 0 0 8px 0;
+      color: var(--primary);
+      font-size: 14px;
+    }
+    
+    .instructions ol {
+      margin: 8px 0;
+      padding-left: 20px;
+    }
+    
+    .instructions li {
+      margin-bottom: 6px;
+    }
+    
+    .instructions a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    
+    .instructions a:hover {
+      text-decoration: underline;
+    }
+    
+    .api-status {
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+    
+    .api-status.success {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    
+    .api-status.error {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    
+    .api-status.default {
+      background-color: #e0e7ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+    
     .hidden {
       display: none;
     }
@@ -321,6 +403,7 @@
     <button class="tab-btn active" data-tab="summarize">Summarize</button>
     <button class="tab-btn" data-tab="citation">Citation</button>
     <button class="tab-btn" data-tab="assistant">Assistant</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
   </div>
   
   <!-- Status Message -->
@@ -452,6 +535,59 @@
       <div id="answer-container" class="answer-container hidden">
         <div class="answer-title">Answer</div>
         <div id="answer-text"></div>
+      </div>
+    </div>
+    
+    <!-- Settings Tab -->
+    <div id="settings-tab" class="tab-pane">
+      <div class="settings-section">
+        <div class="settings-title">Gemini API Configuration</div>
+        
+        <!-- API Status -->
+        <div id="api-status" class="api-status default">
+          Using default API key (limited usage)
+        </div>
+        
+        <!-- API Key Input -->
+        <input type="password" id="api-key-input" class="api-key-input" placeholder="Enter your Gemini API key (optional)">
+        
+        <div class="action-row">
+          <button id="save-api-key-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            Save API Key
+          </button>
+          <button id="clear-api-key-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Clear
+          </button>
+        </div>
+        
+        <!-- Instructions -->
+        <div class="instructions">
+          <h4>How to Get Your Free Gemini API Key:</h4>
+          <ol>
+            <li>Visit <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a></li>
+            <li>Sign in with your Google account</li>
+            <li>Click "Create API Key" button</li>
+            <li>Select "Create API key in new project" (recommended)</li>
+            <li>Copy the generated API key</li>
+            <li>Paste it in the field above and click "Save API Key"</li>
+          </ol>
+          
+          <h4>Benefits of Using Your Own API Key:</h4>
+          <ul>
+            <li>Higher rate limits and faster responses</li>
+            <li>No usage restrictions from shared limits</li>
+            <li>Better reliability and performance</li>
+            <li>Free tier includes 15 requests per minute</li>
+          </ul>
+          
+          <p><strong>Note:</strong> Your API key is stored locally in your browser and never shared. If you don't provide your own key, ScholarOwl will use a default key with limited usage.</p>
+        </div>
       </div>
     </div>
   </div>

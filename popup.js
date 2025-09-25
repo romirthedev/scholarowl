@@ -39,6 +39,12 @@ const assistantLoading = document.getElementById('assistant-loading');
 const answerContainer = document.getElementById('answer-container');
 const answerText = document.getElementById('answer-text');
 
+// Settings tab
+const apiKeyInput = document.getElementById('api-key-input');
+const saveApiKeyBtn = document.getElementById('save-api-key-btn');
+const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
+const apiStatus = document.getElementById('api-status');
+
 // Global variables
 let currentPaper = null;
 let currentSummary = null;
@@ -67,6 +73,9 @@ async function initPopup() {
   
   // Setup event listeners first
   setupEventListeners();
+  
+  // Load API key status
+  await loadApiKeyStatus();
   
   try {
     // Check if we're on a supported page
@@ -139,6 +148,10 @@ function setupEventListeners() {
   
   // Assistant tab
   askQuestionBtn.addEventListener('click', handleAskQuestion);
+  
+  // Settings tab
+  saveApiKeyBtn.addEventListener('click', handleSaveApiKey);
+  clearApiKeyBtn.addEventListener('click', handleClearApiKey);
 }
 
 // Handle generate summary button click  (popup.js)
@@ -524,4 +537,66 @@ function showStatus(message, type = 'info') {
   setTimeout(() => {
     statusMessage.style.display = 'none';
   }, 3000);
+}
+
+// Load and display API key status
+async function loadApiKeyStatus() {
+  try {
+    const result = await chrome.storage.local.get(['userApiKey']);
+    if (result.userApiKey) {
+      apiKeyInput.value = '••••••••••••••••';
+      apiStatus.textContent = 'Using your custom API key';
+      apiStatus.className = 'api-status success';
+    } else {
+      apiKeyInput.value = '';
+      apiStatus.textContent = 'Using default API key (limited usage)';
+      apiStatus.className = 'api-status default';
+    }
+  } catch (error) {
+    console.error('Error loading API key status:', error);
+    apiStatus.textContent = 'Error loading API key status';
+    apiStatus.className = 'api-status error';
+  }
+}
+
+// Handle save API key button click
+async function handleSaveApiKey() {
+  const apiKey = apiKeyInput.value.trim();
+  
+  if (!apiKey) {
+    showStatus('Please enter an API key', 'error');
+    return;
+  }
+  
+  if (apiKey === '••••••••••••••••') {
+    showStatus('API key is already configured', 'info');
+    return;
+  }
+  
+  // Basic validation for Gemini API key format
+  if (!apiKey.startsWith('AIza') || apiKey.length < 30) {
+    showStatus('Invalid API key format. Gemini API keys start with "AIza"', 'error');
+    return;
+  }
+  
+  try {
+    await chrome.storage.local.set({ userApiKey: apiKey });
+    showStatus('API key saved successfully', 'success');
+    await loadApiKeyStatus();
+  } catch (error) {
+    console.error('Error saving API key:', error);
+    showStatus('Error saving API key', 'error');
+  }
+}
+
+// Handle clear API key button click
+async function handleClearApiKey() {
+  try {
+    await chrome.storage.local.remove(['userApiKey']);
+    showStatus('API key cleared - now using default key', 'success');
+    await loadApiKeyStatus();
+  } catch (error) {
+    console.error('Error clearing API key:', error);
+    showStatus('Error clearing API key', 'error');
+  }
 }

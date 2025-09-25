@@ -1,7 +1,18 @@
 // ScholarOwl Background Script
 
-// Google Gemini API Key
-const GEMINI_API_KEY = 'AIzaSyDJzAJF422SyZ99Z6CGihnJqKIDlQn4CfM';
+// Default Google Gemini API Key (fallback)
+const DEFAULT_GEMINI_API_KEY = 'AIzaSyCuyopAL2E7F9O9KokQzSautRZz1-vPvok';
+
+// Function to get the API key (user's key or fallback to default)
+async function getGeminiApiKey() {
+  try {
+    const result = await chrome.storage.local.get(['userApiKey']);
+    return result.userApiKey || DEFAULT_GEMINI_API_KEY;
+  } catch (error) {
+    console.log('Error retrieving API key from storage, using default:', error);
+    return DEFAULT_GEMINI_API_KEY;
+  }
+}
 
 // The base URL for API requests - dynamically set for development vs production
 /*
@@ -409,7 +420,8 @@ Question: ${question}
       }]
     };
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+    const apiKey = await getGeminiApiKey();
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -480,7 +492,8 @@ async function extractKeyPoints(text) {
       }]
     };
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+    const apiKey = await getGeminiApiKey();
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -549,7 +562,8 @@ async function generateSummaryWithLlama(text) {
 
     console.log('[Gemini] Request body:', JSON.stringify(requestBody, null, 2));
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+    const apiKey = await getGeminiApiKey();
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -709,7 +723,8 @@ async function improveWriting(task, text) {
       }]
     };
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+    const apiKey = await getGeminiApiKey();
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
