@@ -1,16 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Schowl",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Research made Simple",
-  "icons": {
-    "128": "icons/icon.svg"
-  },
+
   "action": {
-    "default_popup": "popup.html",
-    "default_icon": {
-      "128": "icons/icon.svg"
-    }
+    "default_popup": "popup.html"
   },
   "permissions": [
     "storage",
@@ -39,10 +34,7 @@
     }
   ],
   "web_accessible_resources": [
-    {
-      "resources": ["icons/*"],
-      "matches": ["*://scholar.google.com/*", "*://docs.google.com/*", "*://www.google.com/*", "*://google.com/*"]
-    },
+
     {
       "resources": ["pdfjs/*.mjs"],
       "matches": ["<all_urls>"]
