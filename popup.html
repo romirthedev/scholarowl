@@ -6,16 +6,16 @@
   <title>ScholarOwl</title>
   <style>
     :root {
-      --primary: #4f46e5;
-      --primary-light: #6366f1;
-      --primary-dark: #4338ca;
-      --surface: #ffffff;
-      --background: #f9fafb;
-      --border: #e5e7eb;
-      --text: #1f2937;
-      --text-light: #4b5563;
+      --primary: #22c55e;
+      --primary-light: #4ade80;
+      --primary-dark: #16a34a;
+      --surface: #000000;
+      --background: #000000;
+      --border: #333333;
+      --text: #ffffff;
+      --text-light: #cccccc;
       --error: #ef4444;
-      --success: #10b981;
+      --success: #22c55e;
     }
     
     * {
@@ -40,12 +40,13 @@
     
     /* Header */
     .header {
-      background-color: var(--primary);
-      color: white;
+      background-color: var(--background);
+      color: var(--text);
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid var(--border);
     }
     
     .logo {
@@ -78,7 +79,7 @@
       background: none;
       border: none;
       border-bottom: 2px solid transparent;
-      color: var(--text-light);
+      color: var(--primary);
       cursor: pointer;
       font-weight: 500;
     }
@@ -89,8 +90,8 @@
     }
     
     .tab-btn:hover:not(.active) {
-      color: var(--text);
-      background-color: rgba(0, 0, 0, 0.03);
+      color: var(--primary-light);
+      background-color: rgba(34, 197, 94, 0.1);
     }
     
     /* Tab Content */
@@ -143,9 +144,9 @@
     
     /* Common Elements */
     button {
-      background-color: var(--primary);
-      color: white;
-      border: none;
+      background-color: var(--background);
+      color: var(--primary);
+      border: 1px solid white;
       border-radius: 4px;
       padding: 8px 12px;
       cursor: pointer;
@@ -156,13 +157,16 @@
     }
     
     button:hover {
-      background-color: var(--primary-dark);
+      background-color: var(--border);
+      color: var(--primary-light);
     }
     
     button:disabled {
-      background-color: var(--text-light);
+      background-color: var(--background);
+      color: var(--primary);
+      border: 1px solid white;
       cursor: not-allowed;
-      opacity: 0.7;
+      opacity: 1;
     }
     
     button svg {
@@ -179,7 +183,7 @@
     }
     
     .spinner {
-      border: 3px solid rgba(0, 0, 0, 0.1);
+      border: 3px solid rgba(255, 255, 255, 0.1);
       border-top: 3px solid var(--primary);
       border-radius: 50%;
       width: 24px;
@@ -258,6 +262,8 @@
       border: 1px solid var(--border);
       border-radius: 4px;
       width: 100%;
+      background-color: var(--surface);
+      color: var(--text);
     }
     
     .citation-text {
@@ -270,6 +276,7 @@
       overflow-y: auto;
       white-space: pre-wrap;
       margin-bottom: 16px;
+      color: var(--text);
     }
     
     /* Assistant Tab */
@@ -281,6 +288,8 @@
       margin-bottom: 12px;
       font-family: inherit;
       resize: none;
+      background-color: var(--surface);
+      color: var(--text);
     }
     
     .answer-container {
@@ -320,16 +329,19 @@
       margin-bottom: 12px;
       font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
       font-size: 12px;
+      background-color: var(--surface);
+      color: var(--text);
     }
     
     .instructions {
-      background-color: #f8f9fa;
+      background-color: var(--surface);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 16px;
       margin-bottom: 16px;
       font-size: 13px;
       line-height: 1.5;
+      color: var(--text);
     }
     
     .instructions h4 {
@@ -365,21 +377,21 @@
     }
     
     .api-status.success {
-      background-color: #d1fae5;
-      color: #065f46;
-      border: 1px solid #a7f3d0;
+      background-color: rgba(34, 197, 94, 0.2);
+      color: var(--primary);
+      border: 1px solid var(--primary);
     }
     
     .api-status.error {
-      background-color: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fca5a5;
+      background-color: rgba(239, 68, 68, 0.2);
+      color: var(--error);
+      border: 1px solid var(--error);
     }
     
     .api-status.default {
-      background-color: #e0e7ff;
-      color: #3730a3;
-      border: 1px solid #c7d2fe;
+      background-color: rgba(34, 197, 94, 0.1);
+      color: var(--primary);
+      border: 1px solid var(--border);
     }
     
     .hidden {
@@ -391,10 +403,8 @@
   <!-- Header -->
   <div class="header">
     <div class="logo">
-      <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-      </svg>
-      <span class="app-title">ScholarOwl</span>
+      <img class="logo-icon" src="https://framerusercontent.com/images/pDSDhJpclhnfRthCjYD24VVahlA.png?width=1024&height=1024" alt="ScholarOwl Logo">
+      <span class="app-title">Schowl - Never Read Again</span>
     </div>
   </div>
   

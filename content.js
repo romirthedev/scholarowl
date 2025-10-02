@@ -314,8 +314,9 @@ function showGoogleDocsInterface(activeTab = 'research') {
     right: 0;
     width: 320px;
     height: 100vh;
-    background-color: white;
-    box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+    background-color: #000000;
+    box-shadow: -2px 0 10px rgba(0,0,0,0.5);
+    border-left: 1px solid #22c55e;
     z-index: 9999;
     display: flex;
     flex-direction: column;
@@ -327,12 +328,13 @@ function showGoogleDocsInterface(activeTab = 'research') {
   // Add header
   const header = document.createElement('div');
   header.style.cssText = `
-    background-color: #4f46e5;
-    color: white;
+    background-color: #000000;
+    color: #ffffff;
     padding: 12px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    border-bottom: 1px solid #333333;
   `;
   
   const title = document.createElement('h2');
@@ -365,13 +367,12 @@ function showGoogleDocsInterface(activeTab = 'research') {
   const tabs = document.createElement('div');
   tabs.style.cssText = `
     display: flex;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #333333;
   `;
   
   const tabItems = [
     { id: 'research', label: 'Research', icon: 'search' },
-    { id: 'citations', label: 'Citations', icon: 'format_quote' },
-    { id: 'writing', label: 'Writing', icon: 'edit' }
+    { id: 'edits', label: 'Edits', icon: 'edit' }
   ];
   
   tabItems.forEach(tab => {
@@ -385,8 +386,8 @@ function showGoogleDocsInterface(activeTab = 'research') {
       padding: 12px 8px;
       font-size: 14px;
       cursor: pointer;
-      color: ${tab.id === activeTab ? '#4f46e5' : '#64748b'};
-      border-bottom: ${tab.id === activeTab ? '2px solid #4f46e5' : 'none'};
+      color: ${tab.id === activeTab ? '#22c55e' : '#cccccc'};
+      border-bottom: ${tab.id === activeTab ? '2px solid #22c55e' : 'none'};
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -405,11 +406,11 @@ function showGoogleDocsInterface(activeTab = 'research') {
     tabButton.addEventListener('click', () => {
       // Update active tab
       document.querySelectorAll('.scholarowl-tab').forEach(t => {
-        t.style.color = '#64748b';
+        t.style.color = '#cccccc';
         t.style.borderBottom = 'none';
       });
-      tabButton.style.color = '#4f46e5';
-      tabButton.style.borderBottom = '2px solid #4f46e5';
+      tabButton.style.color = '#22c55e';
+    tabButton.style.borderBottom = '2px solid #22c55e';
       
       // Show corresponding tab content
       document.querySelectorAll('.scholarowl-tab-content').forEach(c => {
@@ -436,20 +437,22 @@ function showGoogleDocsInterface(activeTab = 'research') {
   researchContent.style.display = activeTab === 'research' ? 'block' : 'none';
   researchContent.innerHTML = `
     <div style="margin-bottom: 16px;">
-      <h3 style="font-size: 16px; margin: 0 0 8px 0;">Research Assistant</h3>
-      <p style="color: #64748b; font-size: 14px; margin: 0 0 16px 0;">Get help with your research paper. Please <strong>copy</strong> the text you want to Summarize or Ask Questions about in your document before clicking a button below.</p>
+      <h3 style="font-size: 16px; margin: 0 0 8px 0; color: white;">Research Assistant</h3>
+      <p style="color: #cccccc; font-size: 14px; margin: 0 0 16px 0;">Search for academic papers and research materials.</p>
       
       <input id="docs-search-input" type="text" placeholder="Search for papers..." style="
         width: 100%;
         padding: 8px 12px;
-        border: 1px solid #e5e7eb;
+        border: 1px solid #333333;
         border-radius: 4px;
         font-size: 14px;
         margin-bottom: 16px;
+        background-color: #1a1a1a;
+        color: white;
       ">
       
       <button id="docs-search-btn" style="
-        background-color: #4f46e5;
+        background-color: #22c55e;
         color: white;
         border: none;
         padding: 8px 12px;
@@ -467,124 +470,26 @@ function showGoogleDocsInterface(activeTab = 'research') {
       </button>
 
       <!-- Results Container -->
-    <div id="docs-search-results" style="margin-top:16px;font-size:14px;color:#1f2937;"></div>
+    <div id="docs-search-results" style="margin-top:16px;font-size:14px;color:#ffffff;"></div>
     </div>
-    
-    <div style="margin-top: 24px;">
-      <h3 style="font-size: 16px; margin: 0 0 8px 0;">Quick Actions</h3>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        <button id="summarize-selection-btn" style="
-          background-color: #f8fafc;
-          border: 1px solid #e5e7eb;
-          padding: 12px;
-          border-radius: 4px;
-          font-size: 13px;
-          cursor: pointer;
-          text-align: center;
-        ">
-          <span class="material-icons-outlined" style="
-            display: block;
-            margin: 0 auto 6px;
-            color: #4f46e5;
-            font-size: 20px;
-          ">
-            summarize
-          </span>
-          Summarize Selection
-        </button>
-        
-        <button id="ask-question-btn" style="
-          background-color: #f8fafc;
-          border: 1px solid #e5e7eb;
-          padding: 12px;
-          border-radius: 4px;
-          font-size: 13px;
-          cursor: pointer;
-          text-align: center;
-        ">
-          <span class="material-icons-outlined" style="
-            display: block;
-            margin: 0 auto 6px;
-            color: #4f46e5;
-            font-size: 20px;
-          ">
-            question_answer
-          </span>
-          Ask Question
-        </button>
-      </div>
+  `;
+  
 
-      <div id="quick-action-result"
-       style="margin-top:16px; padding:12px; border:1px solid #e5e7eb; border-radius:4px;
-              background:#fff; max-height:300px; overflow:auto; font-size:13px; line-height:1.4;"
-      ></div>
-    </div>
-  `;
   
-  const citationsContent = document.createElement('div');
-  citationsContent.className = 'scholarowl-tab-content';
-  citationsContent.dataset.tab = 'citations';
-  citationsContent.style.display = activeTab === 'citations' ? 'block' : 'none';
-  citationsContent.innerHTML = `
+  const editsContent = document.createElement('div');
+  editsContent.className = 'scholarowl-tab-content';
+  editsContent.dataset.tab = 'edits';
+  editsContent.style.display = activeTab === 'edits' ? 'block' : 'none';
+  editsContent.innerHTML = `
     <div style="margin-bottom: 16px;">
-      <h3 style="font-size: 16px; margin: 0 0 8px 0;">Citation Generator</h3>
-      <p style="color: #64748b; font-size: 14px; margin: 0 0 16px 0;">Generate citations for your paper</p>
-      
-      <div style="margin-bottom: 16px;">
-        <label style="display: block; font-size: 14px; margin-bottom: 6px;">Citation Style</label>
-        <select style="
-          width: 100%;
-          padding: 8px 12px;
-          border: 1px solid #e5e7eb;
-          border-radius: 4px;
-          font-size: 14px;
-        ">
-          <option value="apa">APA</option>
-          <option value="mla">MLA</option>
-          <option value="chicago">Chicago</option>
-          <option value="ieee">IEEE</option>
-        </select>
-      </div>
-      
-      <button style="
-        background-color: #4f46e5;
-        color: white;
-        border: none;
-        padding: 8px 12px;
-        border-radius: 4px;
-        font-size: 14px;
-        cursor: pointer;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-      ">
-        <span class="material-icons-outlined" style="font-size: 16px;">add</span>
-        Add Citation
-      </button>
-    </div>
-    
-    <div style="margin-top: 24px;">
-      <h3 style="font-size: 16px; margin: 0 0 8px 0;">Recent Citations</h3>
-      <p style="color: #64748b; font-size: 14px; font-style: italic;">No recent citations</p>
-    </div>
-  `;
-  
-  const writingContent = document.createElement('div');
-  writingContent.className = 'scholarowl-tab-content';
-  writingContent.dataset.tab = 'writing';
-  writingContent.style.display = activeTab === 'writing' ? 'block' : 'none';
-  writingContent.innerHTML = `
-    <div style="margin-bottom: 16px;">
-      <h3 style="font-size: 16px; margin: 0 0 8px 0;">Writing Assistant</h3>
-      <p style="color: #64748b; font-size: 14px; margin: 0 0 16px 0;">Please <strong>copy</strong> the text you want to edit in your document before clicking a button below.</p>
+      <h3 style="font-size: 16px; margin: 0 0 8px 0; color: white;">Editing Assistant</h3>
+      <p style="color: #cccccc; font-size: 14px; margin: 0 0 16px 0;">Please <strong>copy</strong> the text you want to edit in your document before clicking a button below.</p>
 
       
       <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
-        <button id="improveWritingBtn" style="
-          background-color: #f8fafc;
-          border: 1px solid #e5e7eb;
+        <button id="checkGrammarBtn" style="
+          background-color: #1a1a1a;
+          border: 1px solid #333333;
           padding: 12px;
           border-radius: 4px;
           font-size: 13px;
@@ -593,40 +498,42 @@ function showGoogleDocsInterface(activeTab = 'research') {
           display: flex;
           align-items: center;
           gap: 8px;
+          color: white;
         ">
-          <span class="material-icons-outlined" style="color: #4f46e5; font-size: 20px;">
+          <span class="material-icons-outlined" style="color: #22c55e; font-size: 20px;">
+            spellcheck
+          </span>
+          <div>
+            <div style="font-weight: 500;">Fix Grammar</div>
+            <div style="font-size: 12px; color: #cccccc;">Fix grammar and spelling errors</div>
+          </div>
+        </button>
+        
+        <button id="improveWritingBtn" style="
+          background-color: #1a1a1a;
+          border: 1px solid #333333;
+          padding: 12px;
+          border-radius: 4px;
+          font-size: 13px;
+          cursor: pointer;
+          text-align: left;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: white;
+        ">
+          <span class="material-icons-outlined" style="color: #22c55e; font-size: 20px;">
             auto_fix_high
           </span>
           <div>
             <div style="font-weight: 500;">Improve Writing</div>
-            <div style="font-size: 12px; color: #64748b;">Enhance clarity and style</div>
-          </div>
-        </button>
-        
-        <button id="checkGrammarBtn" style="
-          background-color: #f8fafc;
-          border: 1px solid #e5e7eb;
-          padding: 12px;
-          border-radius: 4px;
-          font-size: 13px;
-          cursor: pointer;
-          text-align: left;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        ">
-          <span class="material-icons-outlined" style="color: #4f46e5; font-size: 20px;">
-            spellcheck
-          </span>
-          <div>
-            <div style="font-weight: 500;">Check Grammar</div>
-            <div style="font-size: 12px; color: #64748b;">Fix grammar and spelling</div>
+            <div style="font-size: 12px; color: #cccccc;">Enhance clarity and style</div>
           </div>
         </button>
         
         <button id="getSuggestionsBtn" style="
-          background-color: #f8fafc;
-          border: 1px solid #e5e7eb;
+          background-color: #1a1a1a;
+          border: 1px solid #333333;
           padding: 12px;
           border-radius: 4px;
           font-size: 13px;
@@ -635,15 +542,65 @@ function showGoogleDocsInterface(activeTab = 'research') {
           display: flex;
           align-items: center;
           gap: 8px;
+          color: white;
         ">
-          <span class="material-icons-outlined" style="color: #4f46e5; font-size: 20px;">
+          <span class="material-icons-outlined" style="color: #22c55e; font-size: 20px;">
             lightbulb
           </span>
           <div>
             <div style="font-weight: 500;">Get Suggestions</div>
-            <div style="font-size: 12px; color: #64748b;">Ideas to improve your paper</div>
+            <div style="font-size: 12px; color: #cccccc;">Get individual suggestions for improvement</div>
           </div>
         </button>
+      </div>
+      
+      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #333333;">
+        <h4 style="font-size: 14px; margin: 0 0 12px 0; color: white;">Quick Actions</h4>
+        <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
+          <button id="summarize-selection-btn" style="
+            background-color: #1a1a1a;
+            border: 1px solid #333333;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+          ">
+            <span class="material-icons-outlined" style="color: #22c55e; font-size: 20px;">
+              summarize
+            </span>
+            <div>
+              <div style="font-weight: 500;">Summarize Selection</div>
+              <div style="font-size: 12px; color: #cccccc;">Get a summary of selected text</div>
+            </div>
+          </button>
+          
+          <button id="ask-question-btn" style="
+            background-color: #1a1a1a;
+            border: 1px solid #333333;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+          ">
+            <span class="material-icons-outlined" style="color: #22c55e; font-size: 20px;">
+              help
+            </span>
+            <div>
+              <div style="font-weight: 500;">Ask Question</div>
+              <div style="font-size: 12px; color: #cccccc;">Ask a question about your text</div>
+            </div>
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -652,8 +609,8 @@ function showGoogleDocsInterface(activeTab = 'research') {
   const resultBox = document.createElement('div');
   resultBox.id = 'scholarowl-output-panel';
   resultBox.style.cssText = `
-    background: #f8fafc;
-    border: 1px solid #e5e7eb;
+    background: #1a1a1a;
+    border: 1px solid #333333;
     padding: 16px;
     margin-top: 20px;
     border-radius: 8px;
@@ -661,26 +618,19 @@ function showGoogleDocsInterface(activeTab = 'research') {
     line-height: 1.6;
     font-family: Arial, Helvetica, sans-serif;
     white-space: pre-wrap;
-    color: #1f2937;
+    color: #ffffff;
     max-height: 300px;
     overflow-y: auto;
     box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
   `;
     resultBox.textContent = ''; // initial empty
-    writingContent.appendChild(resultBox);
+    editsContent.appendChild(resultBox);
   
   
   content.appendChild(researchContent);
-  content.appendChild(citationsContent);
-  content.appendChild(writingContent);
+  content.appendChild(editsContent);
 
-  researchContent
-  .querySelector('#summarize-selection-btn')
-  .addEventListener('click', summarizeSection);
 
-researchContent
-  .querySelector('#ask-question-btn')
-  .addEventListener('click', askQuestionSection);
 
   // Add event listeners for tab buttons
   sidebar.addEventListener('click', (e) => {
@@ -706,6 +656,12 @@ researchContent
       case 'getSuggestionsBtn':
         runWritingTask('suggest');
         break;
+      case 'summarize-selection-btn':
+        summarizeSection();
+        break;
+      case 'ask-question-btn':
+        askQuestionSection();
+        break;
       default:
     }
 
@@ -715,10 +671,10 @@ researchContent
   const footer = document.createElement('div');
   footer.style.cssText = `
     padding: 12px 16px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid #333333;
     text-align: center;
     font-size: 12px;
-    color: #64748b;
+    color: #cccccc;
   `;
   footer.textContent = 'Powered by ScholarOwl AI';
   
@@ -764,16 +720,16 @@ btn.addEventListener('click', async () => {
 
         // 🎯 Return full HTML block for each paper
         return `
-          <div style="padding:8px;border-bottom:1px solid #e5e7eb;">
+          <div style="padding:8px;border-bottom:1px solid #333333;">
             <span 
               class="scholarowl-draggable"
               data-paper='${JSON.stringify(paperData)}'
               draggable="true"
-              style="cursor:grab; font-weight:600; color:#4f46e5; text-decoration:underline;"
+              style="cursor:grab; font-weight:600; color:#22c55e; text-decoration:underline;"
             >
               ${p.title}
             </span>
-            <div style="font-size:12px;color:#64748b;">
+            <div style="font-size:12px;color:#cccccc;">
               ${p.authors.map(a => a.name).join(', ')} — ${p.year}
             </div>
           </div>
@@ -961,7 +917,7 @@ function addScholarButton(container) {
   const button = document.createElement('button');
   button.className = 'scholarowl-button';
   button.title = 'Generate AI summary of this paper';
-  button.textContent = 'Schowl';
+  button.innerHTML = `<img src="https://framerusercontent.com/images/pDSDhJpclhnfRthCjYD24VVahlA.png?width=1024&height=1024" alt="Schowl Logo" style="width: 48px; height: 48px;">`;
   
   // Add click event
   button.addEventListener('click', (event) => {
@@ -1131,7 +1087,7 @@ function addDocsButton() {
       // Create button
       const button = document.createElement('button');
       button.title = 'Open ScholarOwl AI Research Assistant';
-      button.textContent = 'Schowl';
+      button.innerHTML = `<img src="https://framerusercontent.com/images/pDSDhJpclhnfRthCjYD24VVahlA.png?width=1024&height=1024" alt="Schowl Logo" style="width: 48px; height: 48px;">`;
       
       // Add click event
       button.addEventListener('click', () => {
@@ -1168,7 +1124,7 @@ function insertCitation(citation) {
     position: fixed;
     top: 10px;
     right: 10px;
-    background-color: #4f46e5;
+    background-color: #22c55e;
     color: white;
     padding: 10px 15px;
     border-radius: 4px;
@@ -1503,14 +1459,14 @@ function addGoogleSearchButton(container) {
   if (buttonContainer) {
     // Add the button to the existing cite/URL container
     const buttonWrapper = document.createElement('span');
-    buttonWrapper.style.cssText = 'margin-left: 8px; display: inline-block;';
+    buttonWrapper.className = 'scholarowl-button-wrapper'; // Add a class for styling
     buttonWrapper.appendChild(button);
     buttonContainer.appendChild(buttonWrapper);
     console.log('ScholarOwl: Added button to cite area');
   } else {
     // Fallback: create our own container like in Scholar
     const fallbackContainer = document.createElement('div');
-    fallbackContainer.style.cssText = 'margin: 8px 0; padding: 4px 0;';
+    fallbackContainer.className = 'scholarowl-fallback-container'; // Add a class for styling
     fallbackContainer.appendChild(button);
     container.appendChild(fallbackContainer);
     console.log('ScholarOwl: Added button with fallback container');

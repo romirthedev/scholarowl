@@ -698,15 +698,15 @@ async function improveWriting(task, text) {
               Return your response in the following format:
               [Revised Version]
               <Your revised version here>
-              [Revision Strategy]
-              Explain the key improvements you made, such as word choices, sentence restructuring, or tone adjustment. Use plain English without formatting or symbols.`,
-    grammar: `You are a proofreader. Correct the grammar and spelling issues in the text.
+              [What Changed]
+              Provide a detailed explanation of what you changed and why you made those specific improvements. Use plain English without formatting or symbols.`,
+    grammar: `You are a proofreader. Fix all grammar and spelling errors in the text. Return the exact same content but with corrected grammar and spelling.
               Return your response in the following format:
-              [Revised Version]
+              [Corrected Version]
               <Your corrected version here>
-              [Revision Strategy]
-              Explain the key grammatical or spelling corrections you made. Use clear, plain English without formatting or symbols.`,
-    suggest: `You are a writing coach. Provide specific and helpful suggestions to improve the text. Be concise and clear. Do not include emojis or bold symbols.`
+              [Grammar Fixes]
+              List every grammar and spelling error you fixed. Use clear, plain English without formatting or symbols.`,
+    suggest: `You are a writing coach. Analyze the text and provide individual suggestions for improvement. Focus on specific places that could be enhanced rather than rewriting the text. Mention individual suggestions and areas of improvement. Be concise and clear. Do not include emojis or bold symbols.`
   };
 
   const systemPrompt = prompts[task] || prompts.improve;

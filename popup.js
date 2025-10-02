@@ -119,9 +119,16 @@ function updatePaperInfo(paper) {
   
   // Update paper details
   paperTitle.textContent = paper.title;
-  paperAuthors.textContent = `${paper.authors} - ${paper.year}`;
-  paperVenue.textContent = paper.venue || 'Unknown Venue';
-  paperCitations.textContent = `${paper.citationCount || 0} Citations`;
+
+  if (paper.source === 'google-search') {
+    paperAuthors.textContent = `URL: ${paper.url}`;
+    paperVenue.textContent = `Description: ${paper.abstract}`;
+    paperCitations.textContent = ''; // Hide citations for Google Search
+  } else {
+    paperAuthors.textContent = `${paper.authors} - ${paper.year}`;
+    paperVenue.textContent = paper.venue || 'Unknown Venue';
+    paperCitations.textContent = `${paper.citationCount || 0} Citations`;
+  }
   
   // Show paper details, hide placeholder
   paperPlaceholder.classList.add('hidden');
@@ -544,7 +551,7 @@ async function loadApiKeyStatus() {
   try {
     const result = await chrome.storage.local.get(['userApiKey']);
     if (result.userApiKey) {
-      apiKeyInput.value = '••••••••••••••••';
+      apiKeyInput.value = '••••••••••••••••••••';
       apiStatus.textContent = 'Using your custom API key';
       apiStatus.className = 'api-status success';
     } else {
@@ -568,7 +575,7 @@ async function handleSaveApiKey() {
     return;
   }
   
-  if (apiKey === '••••••••••••••••') {
+  if (apiKey === '••••••••••••••••••••') {
     showStatus('API key is already configured', 'info');
     return;
   }
