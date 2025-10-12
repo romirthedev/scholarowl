@@ -413,6 +413,7 @@
     <button class="tab-btn active" data-tab="summarize">Summarize</button>
     <button class="tab-btn" data-tab="citation">Citation</button>
     <button class="tab-btn" data-tab="assistant">Assistant</button>
+
     <button class="tab-btn" data-tab="settings">Settings</button>
   </div>
   
@@ -526,28 +527,44 @@
     
     <!-- Assistant Tab -->
     <div id="assistant-tab" class="tab-pane">
-      <textarea id="question-input" class="question-input" rows="3" placeholder="Ask a question about this paper..."></textarea>
-      
-      <button id="ask-question-btn" disabled>
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        Ask Question
-      </button>
-      
-      <!-- Loading State -->
-      <div id="assistant-loading" class="loading hidden">
-        <div class="spinner"></div>
-        <div>Thinking...</div>
-      </div>
-      
-      <!-- Answer Container -->
-      <div id="answer-container" class="answer-container hidden">
-        <div class="answer-title">Answer</div>
-        <div id="answer-text"></div>
+      <div class="assistant-content">
+        <div class="question-input-container">
+          <textarea id="question-input" class="question-input" placeholder="Ask a question about the paper..."></textarea>
+          <button id="ask-question-btn" disabled>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+            Ask
+          </button>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="assistant-loading" class="loading hidden">
+          <div class="spinner"></div>
+          <div>Thinking...</div>
+        </div>
+        
+        <!-- Answer Container -->
+        <div id="answer-container" class="answer-container hidden">
+          <div class="answer-box">
+            <div class="answer-title">Answer</div>
+            <div id="answer-text"></div>
+          </div>
+          
+          <div class="action-row">
+            <button id="copy-answer-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              Copy
+            </button>
+          </div>
+        </div>
       </div>
     </div>
-    
+
+
+
     <!-- Settings Tab -->
     <div id="settings-tab" class="tab-pane">
       <div class="settings-section">
@@ -598,6 +615,19 @@
           
           <p><strong>Note:</strong> Your API key is stored locally in your browser and never shared. If you don't provide your own key, ScholarOwl will use a default key with limited usage.</p>
         </div>
+      </div>
+      
+      <div class="settings-section">
+        <div class="settings-title">Developer Options</div>
+        
+        <label style="display: flex; align-items: center; margin-bottom: 12px; color: var(--text);">
+          <input type="checkbox" id="dev-mode-toggle" style="margin-right: 8px;">
+          Enable verbose logging (for debugging)
+        </label>
+        
+        <p style="font-size: 12px; color: var(--text-light); margin-bottom: 16px;">
+          When enabled, detailed logs will be shown in the browser console for troubleshooting Schyze and other features.
+        </p>
       </div>
     </div>
   </div>

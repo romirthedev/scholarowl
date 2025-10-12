@@ -42,9 +42,45 @@ const API_BASE_URL = 'https://e25c59d6-2ffa-4b09-b4c1-4e5cd920424a-00-jjath4ln08
 
 // Listen for extension installation or update
 chrome.runtime.onInstalled.addListener(details => {
+  console.log('ScholarOwl background: Extension installed/updated');
   if (details.reason === 'install') {
     // Open the welcome page for new installations
     chrome.tabs.create({ url: 'welcome.html' });
+  }
+});
+
+// Handle extension icon click
+chrome.action.onClicked.addListener(async (tab) => {
+  console.log('ScholarOwl background: Extension icon clicked on:', tab.url);
+  
+  try {
+    const url = new URL(tab.url);
+    
+    // Set the appropriate popup based on the page
+    if (url.hostname === 'docs.google.com') {
+      console.log('ScholarOwl background: Opening docs interface');
+      chrome.action.setPopup({ 
+        tabId: tab.id, 
+        popup: 'docs_interface.html' 
+      });
+    } else {
+      console.log('ScholarOwl background: Opening default popup');
+      chrome.action.setPopup({ 
+        tabId: tab.id, 
+        popup: 'popup.html' 
+      });
+    }
+    
+    // Open the popup after setting it
+    chrome.action.openPopup();
+  } catch (error) {
+    console.error('ScholarOwl background: Error handling icon click:', error);
+    // Fallback to default popup
+    chrome.action.setPopup({ 
+      tabId: tab.id, 
+      popup: 'popup.html' 
+    });
+    chrome.action.openPopup();
   }
 });
 
@@ -96,8 +132,101 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       break;
     
-      case 'generateCitation':
-        console.log('ScholarOwl background: Generating citation from request');
+      case 'getAuthToken':
+      console.log('ScholarOwl background: Getting Google OAuth token');
+      try {
+        chrome.identity.getAuthToken({ 
+          interactive: true
+        }, (token) => {
+          if (chrome.runtime.lastError) {
+            console.error('ScholarOwl background: Auth error:', chrome.runtime.lastError);
+            console.error('ScholarOwl background: Auth error details:', JSON.stringify(chrome.runtime.lastError));
+            sendResponse({ error: `Authentication failed: ${chrome.runtime.lastError.message || 'Unknown error'}` });
+          } else if (!token) {
+            console.error('ScholarOwl background: No token received');
+            sendResponse({ error: 'No authentication token received' });
+          } else {
+            console.log('ScholarOwl background: Auth token obtained successfully');
+            sendResponse({ token: token });
+          }
+        });
+      } catch (error) {
+        console.error('ScholarOwl background: Exception during auth:', error);
+        sendResponse({ error: `Authentication exception: ${error.message}` });
+      }
+      return true; // Keep message channel open for async response
+      
+    case 'fileId':
+      // Handle automatic fileId extraction from Google Docs
+      console.log('ScholarOwl background: Received fileId from content script:', message.fileId);
+      if (message.fileId) {
+        const fileId = message.fileId;
+        // Get auth token and call Docs API
+        chrome.identity.getAuthToken({ interactive: true }, token => {
+          if (chrome.runtime.lastError) {
+            console.error('ScholarOwl background: Auth error for fileId:', chrome.runtime.lastError);
+            return;
+          }
+          
+          // Call Google Docs API to get document data
+          fetch(`https://docs.googleapis.com/v1/documents/${fileId}`, {
+            headers: { Authorization: "Bearer " + token }
+          })
+          .then(res => {
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            }
+            return res.json();
+          })
+          .then(document => {
+            console.log('ScholarOwl background: Doc data retrieved successfully:', document.title);
+            
+            // Extract text content using simplified approach
+            let fullText = "";
+            if (document.body && document.body.content) {
+              document.body.content.forEach(block => {
+                if (block.paragraph && block.paragraph.elements) {
+                  block.paragraph.elements.forEach(element => {
+                    if (element.textRun && element.textRun.content) {
+                      fullText += element.textRun.content;
+                    }
+                  });
+                }
+              });
+            }
+            
+            // Store simplified document data for later use
+            chrome.storage.local.set({ 
+              currentDocument: {
+                fileId: fileId,
+                title: document.title,
+                text: fullText.trim(),
+                timestamp: Date.now()
+              }
+            });
+            console.log('ScholarOwl background: Extracted text length:', fullText.length);
+          })
+          .catch(err => {
+            console.error('ScholarOwl background: Error fetching document:', err);
+          });
+        });
+      }
+      break;
+      
+    case 'generateAIReview':
+      console.log('ScholarOwl background: Generating AI review');
+      generateAIReview(message.text, message.prompt || '', message.audience || '')
+        .then(review => {
+          sendResponse({ review: review });
+        })
+        .catch(error => {
+          console.error('ScholarOwl background: AI review error:', error);
+          sendResponse({ error: error.message });
+        });
+      return true; // Keep message channel open for async response
+      
+    case 'generateCitation':
+      console.log('ScholarOwl background: Generating citation from request');
         generateCitation(message.data)
           .then(result => {
             sendResponse({ 
@@ -746,5 +875,126 @@ async function improveWriting(task, text) {
     clearTimeout(timeoutId);
     console.error('improveWriting error:', error.message);
     return `Error: ${error.message}`;
+  }
+}
+
+// Generate AI review for Schyze
+async function generateAIReview(documentText, prompt = '', audience = '') {
+  console.log('ScholarOwl background: Generating AI review for document');
+  
+  const apiKey = await getGeminiApiKey();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout for longer documents
+  
+  try {
+    // Build context-aware system prompt
+    let contextInfo = '';
+    if (prompt) {
+      contextInfo += `\n\nESSAY PROMPT/ASSIGNMENT: ${prompt}`;
+    }
+    if (audience) {
+      contextInfo += `\n\nTARGET AUDIENCE: ${audience}`;
+    }
+    if (contextInfo) {
+      contextInfo += '\n\nPlease consider this context when providing your review and suggestions.';
+    }
+    
+    const systemPrompt = `You are an expert document reviewer providing thorough, constructive feedback. Analyze the following document and provide:
+
+1. A brief overall summary of your review
+2. Specific comments with detailed feedback
+
+CATEGORIZATION RULES:
+- **Grammar type**: Use ONLY for simple grammar errors, spelling mistakes, or basic word replacements that have a clear, single correct answer. Always provide exact replacement text.
+- **Clarity type**: Use for confusing sentences, unclear phrasing, or ambiguous statements that need user thinking to improve.
+- **Structure type**: Use for organizational issues, paragraph flow, transitions, or document structure problems.
+- **Content type**: Use for missing information, weak arguments, insufficient evidence, or content gaps.
+- **Style type**: Use for tone, voice, word choice, or stylistic improvements that require user judgment.
+
+Provide your response in this exact JSON format:
+{
+  "summary": "Brief overall assessment of the document",
+  "comments": [
+    {
+      "text": "exact text excerpt from document",
+      "feedback": "detailed constructive suggestion for improvement",
+      "type": "Grammar|Clarity|Structure|Content|Style",
+      "replacement": "exact replacement text (ONLY for Grammar type comments)"
+    }
+  ]
+}
+
+IMPORTANT:
+- For Grammar comments: Always include "replacement" field with corrected text
+- For all other types: Omit "replacement" field and provide detailed "feedback" explaining what needs improvement and why
+- Provide as many comments as needed for thorough review
+- Ensure to fix ALL grammer errors, while also providing good ideas for how to improve the essay and turn it into something great
+- Be specific and actionable in your feedback
+- Focus on the most impactful improvements`;
+    
+    const requestBody = {
+      contents: [{
+        parts: [{
+          text: `${systemPrompt}${contextInfo}\n\nDocument to review:\n\n${documentText}`
+        }]
+      }]
+    };
+    
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(requestBody),
+      signal: controller.signal
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Gemini API error: ${response.status} ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    
+    if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+      throw new Error('Invalid response from Gemini API');
+    }
+    
+    let reviewText = data.candidates[0].content.parts[0].text;
+    
+    // Clean up the response text - remove markdown code blocks if present
+    reviewText = reviewText.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+    
+    console.log('ScholarOwl background: Raw AI review response:', reviewText);
+    
+    // Parse JSON response
+    try {
+      const review = JSON.parse(reviewText);
+      
+      // Validate the response structure
+      if (!review.summary || !Array.isArray(review.comments)) {
+        throw new Error('Invalid review format');
+      }
+      
+      return review;
+    } catch (parseError) {
+      console.error('ScholarOwl background: Error parsing AI review JSON:', parseError);
+      console.error('ScholarOwl background: Problematic text:', reviewText);
+      
+      // Fallback: create a simple review structure
+      return {
+        summary: "AI review completed with formatting issues. Please check the document for general improvements.",
+        comments: [{
+          text: documentText.substring(0, 100) + "...",
+          feedback: "The document has been reviewed. Consider checking for clarity, grammar, and structure improvements.",
+          type: "General"
+        }]
+      };
+    }
+    
+  } catch (error) {
+    console.error('ScholarOwl background: Error generating AI review:', error);
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

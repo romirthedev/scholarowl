@@ -39,11 +39,14 @@ const assistantLoading = document.getElementById('assistant-loading');
 const answerContainer = document.getElementById('answer-container');
 const answerText = document.getElementById('answer-text');
 
+
+
 // Settings tab
 const apiKeyInput = document.getElementById('api-key-input');
 const saveApiKeyBtn = document.getElementById('save-api-key-btn');
 const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
 const apiStatus = document.getElementById('api-status');
+const devModeToggle = document.getElementById('dev-mode-toggle');
 
 // Global variables
 let currentPaper = null;
@@ -77,10 +80,15 @@ async function initPopup() {
   // Load API key status
   await loadApiKeyStatus();
   
+  // Load dev mode status
+  await loadDevModeStatus();
+  
   try {
     // Check if we're on a supported page
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const url = new URL(tab.url);
+    
+
     
     // Check if we have stored paper info from a previous click
     chrome.storage.local.get(['currentPaper'], async (result) => {
@@ -156,9 +164,12 @@ function setupEventListeners() {
   // Assistant tab
   askQuestionBtn.addEventListener('click', handleAskQuestion);
   
+
+  
   // Settings tab
   saveApiKeyBtn.addEventListener('click', handleSaveApiKey);
   clearApiKeyBtn.addEventListener('click', handleClearApiKey);
+  devModeToggle.addEventListener('change', handleDevModeToggle);
 }
 
 // Handle generate summary button click  (popup.js)
@@ -606,4 +617,55 @@ async function handleClearApiKey() {
     console.error('Error clearing API key:', error);
     showStatus('Error clearing API key', 'error');
   }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Dev mode functionality
+async function loadDevModeStatus() {
+  try {
+    const result = await chrome.storage.local.get(['devMode']);
+    devModeToggle.checked = result.devMode || false;
+  } catch (error) {
+    console.error('Error loading dev mode status:', error);
+  }
+}
+
+async function handleDevModeToggle() {
+  try {
+    const devMode = devModeToggle.checked;
+    await chrome.storage.local.set({ devMode });
+    
+    if (devMode) {
+      console.log('ScholarOwl: Dev mode enabled - verbose logging activated');
+      showStatus('Dev mode enabled', 'success');
+    } else {
+      console.log('ScholarOwl: Dev mode disabled');
+      showStatus('Dev mode disabled', 'success');
+    }
+  } catch (error) {
+    console.error('Error saving dev mode setting:', error);
+    showStatus('Error saving dev mode setting', 'error');
+  }
+}
+
+// Enhanced logging function
+function devLog(message, ...args) {
+  chrome.storage.local.get(['devMode'], (result) => {
+    if (result.devMode) {
+      console.log(`[ScholarOwl Dev] ${message}`, ...args);
+    }
+  });
 }

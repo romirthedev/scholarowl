@@ -77,6 +77,18 @@ function handleMessages(message, sender, sendResponse) {
           sendResponse({ success: false, error: 'Not on Google Docs page' });
         }
         break;
+        
+      case 'startSchyzeReview':
+        // Start Schyze AI review directly
+        console.log('ScholarOwl content: Starting Schyze review');
+        if (window.location.hostname === 'docs.google.com') {
+          startSchyzeReview();
+          sendResponse({ success: true });
+        } else {
+          console.error('ScholarOwl content: Not on Google Docs page');
+          sendResponse({ success: false, error: 'Not on Google Docs page' });
+        }
+        break;
 
       case 'getDocsSelection': 
         console.log('[ScholarOwl] Received getDocsSelection');
@@ -219,6 +231,18 @@ function handleGoogleScholar() {
 // Handle Google Docs pages
 function handleGoogleDocs() {
   console.log('ScholarOwl: Handling Google Docs page');
+
+  // Automatically extract and send fileId to background script
+  const fileId = extractDocumentId();
+  if (fileId) {
+    console.log('ScholarOwl: Sending fileId to background script:', fileId);
+    chrome.runtime.sendMessage({ 
+      action: 'fileId', 
+      fileId: fileId 
+    });
+  } else {
+    console.warn('ScholarOwl: Could not extract fileId from current URL');
+  }
 
   addDocsButton();
 
@@ -372,7 +396,8 @@ function showGoogleDocsInterface(activeTab = 'research') {
   
   const tabItems = [
     { id: 'research', label: 'Research', icon: 'search' },
-    { id: 'edits', label: 'Edits', icon: 'edit' }
+    { id: 'edits', label: 'Edits', icon: 'edit' },
+    { id: 'schyze', label: 'Schyze', icon: 'rate_review' }
   ];
   
   tabItems.forEach(tab => {
@@ -626,9 +651,86 @@ function showGoogleDocsInterface(activeTab = 'research') {
     resultBox.textContent = ''; // initial empty
     editsContent.appendChild(resultBox);
   
+  // Create Schyze content
+  const schyzeContent = document.createElement('div');
+  schyzeContent.className = 'scholarowl-tab-content';
+  schyzeContent.dataset.tab = 'schyze';
+  schyzeContent.style.display = activeTab === 'schyze' ? 'block' : 'none';
+  schyzeContent.innerHTML = `
+    <div style="margin-bottom: 16px;">
+      <h3 style="font-size: 16px; margin: 0 0 8px 0; color: white;">Schyze AI Review</h3>
+      <p style="color: #cccccc; font-size: 14px; margin: 0 0 16px 0;">Get AI-powered feedback and suggestions on your document with comments added directly to your Google Doc.</p>
+      
+      <!-- Optional Prompt Section -->
+      <div style="margin-bottom: 16px;">
+        <label style="color: white; font-size: 14px; font-weight: 500; display: block; margin-bottom: 8px;">Essay Prompt (Optional)</label>
+        <textarea id="schyze-prompt" placeholder="Enter the prompt or question your essay is answering..." style="
+          width: 100%;
+          min-height: 60px;
+          background: #1a1a1a;
+          border: 1px solid #333333;
+          border-radius: 4px;
+          padding: 12px;
+          color: white;
+          font-size: 14px;
+          font-family: Arial, sans-serif;
+          resize: vertical;
+          box-sizing: border-box;
+        "></textarea>
+      </div>
+      
+      <!-- Optional Audience Section -->
+      <div style="margin-bottom: 16px;">
+        <label style="color: white; font-size: 14px; font-weight: 500; display: block; margin-bottom: 8px;">Target Audience (Optional)</label>
+        <input type="text" id="schyze-audience" placeholder="e.g., Academic peers, General public, High school students..." style="
+          width: 100%;
+          background: #1a1a1a;
+          border: 1px solid #333333;
+          border-radius: 4px;
+          padding: 12px;
+          color: white;
+          font-size: 14px;
+          font-family: Arial, sans-serif;
+          box-sizing: border-box;
+        ">
+      </div>
+      
+      <button id="schyze-review-btn" style="
+        background-color: #22c55e;
+        color: white;
+        border: none;
+        padding: 12px 16px;
+        border-radius: 4px;
+        font-size: 14px;
+        cursor: pointer;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 16px;
+      ">
+        <span class="material-icons-outlined" style="font-size: 18px;">rate_review</span>
+        Start AI Review
+      </button>
+      
+      <div id="schyze-status" style="
+        background: #1a1a1a;
+        border: 1px solid #333333;
+        padding: 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #cccccc;
+        display: none;
+      ">
+        <div id="schyze-progress">Starting review...</div>
+      </div>
+    </div>
+  `;
   
   content.appendChild(researchContent);
   content.appendChild(editsContent);
+  content.appendChild(schyzeContent);
 
 
 
@@ -661,6 +763,9 @@ function showGoogleDocsInterface(activeTab = 'research') {
         break;
       case 'ask-question-btn':
         askQuestionSection();
+        break;
+      case 'schyze-review-btn':
+        startSchyzeReview();
         break;
       default:
     }
@@ -1091,8 +1196,8 @@ function addDocsButton() {
       
       // Add click event
       button.addEventListener('click', () => {
-        // Notify background script to open popup
-        chrome.runtime.sendMessage({ action: 'openPopup' });
+        // Open the sidebar interface directly
+        showGoogleDocsInterface('research');
       });
       
       // Add button to container
@@ -1334,6 +1439,13 @@ function processGoogleSearchResults() {
   results.forEach((result, index) => {
     console.log(`ScholarOwl: Processing result ${index + 1}`);
     
+    // Skip search tabs at the top of the page
+    if (isSearchTab(result)) {
+      console.log(`ScholarOwl: Skipping search tab ${index + 1}`);
+      result.classList.add('scholarowl-processed');
+      return;
+    }
+    
     // Only add buttons to valid web results (not knowledge panels, ads, etc.)
     if (isValidWebResult(result)) {
       addGoogleSearchButton(result);
@@ -1343,6 +1455,34 @@ function processGoogleSearchResults() {
     // Mark as processed to avoid duplicate buttons
     result.classList.add('scholarowl-processed');
   });
+}
+
+// Check if element is a search tab at the top of Google Search
+function isSearchTab(element) {
+  if (!element) {
+    return false;
+  }
+  
+  // Check if element is in the search tabs navigation
+  const isInTabsNav = element.closest('[role="navigation"]') !== null;
+  
+  // Check if element has tab-like classes or attributes
+  const hasTabClasses = element.classList.contains('hdtb-mitem') || 
+                       element.classList.contains('MUFPAc') ||
+                       element.classList.contains('NZmxZe');
+  
+  // Check if element is in the tabs area at the top
+  const isInTabsArea = element.closest('#top_nav') !== null ||
+                      element.closest('.MUFPAc') !== null ||
+                      element.closest('.hdtb-mitem') !== null;
+  
+  // Check if element contains typical tab text
+  const tabKeywords = ['all', 'images', 'videos', 'news', 'maps', 'shopping', 'books', 'flights', 'finance'];
+  const containsTabKeyword = tabKeywords.some(keyword => 
+    element.textContent.toLowerCase().includes(keyword));
+  
+  // Return true if any of the tab conditions are met
+  return (isInTabsNav || hasTabClasses || isInTabsArea) && containsTabKeyword;
 }
 
 // Check if this is a valid web result (not ads, knowledge panels, etc.)
@@ -1511,4 +1651,645 @@ function extractResultInfoFromGoogleSearch(resultElement) {
     text: abstract || title, // Use abstract as initial text
     citationCount: 0
   };
+}
+
+// Start Schyze AI review function
+async function startSchyzeReview() {
+  console.log('ScholarOwl: Starting Schyze AI review');
+  
+  // Show status panel and disable button
+  const statusPanel = document.getElementById('schyze-status');
+  const progressDiv = document.getElementById('schyze-progress');
+  const reviewBtn = document.getElementById('schyze-review-btn');
+  
+  if (statusPanel) statusPanel.style.display = 'block';
+  if (reviewBtn) reviewBtn.disabled = true;
+  
+  function updateProgress(message) {
+    if (progressDiv) progressDiv.textContent = message;
+    console.log('ScholarOwl Schyze:', message);
+  }
+  
+  try {
+    updateProgress('Starting Schyze AI review...');
+    
+    // Get the document ID from the URL
+    const documentId = extractDocumentId();
+    if (!documentId) {
+      throw new Error('Could not extract document ID from URL');
+    }
+    
+    updateProgress('Authenticating with Google...');
+    // Get Google OAuth token
+    const token = await getGoogleAuthToken();
+    if (!token) {
+      throw new Error('Failed to authenticate with Google');
+    }
+    
+    updateProgress('Reading document content...');
+    // Get document content (returns extracted text directly)
+    const documentText = await getDocumentContent(documentId, token);
+    if (!documentText || documentText.length < 50) {
+      throw new Error('Document appears to be empty or too short for review');
+    }
+    
+    updateProgress('Generating AI review...');
+    
+    // Get optional prompt and audience context from input fields
+    const promptElement = document.getElementById('schyze-prompt');
+    const audienceElement = document.getElementById('schyze-audience');
+    const prompt = promptElement ? promptElement.value.trim() : '';
+    const audience = audienceElement ? audienceElement.value.trim() : '';
+    
+    // Generate AI review with context
+    const aiReview = await generateAIReview(documentText, prompt, audience);
+    
+    updateProgress('Adding comments to document...');
+    // Add comments to document
+    await addCommentsToDocument(documentId, aiReview, token);
+    
+    updateProgress('✅ Schyze AI review completed! Check your document for new comments.');
+    
+    // Re-enable button after a delay
+    setTimeout(() => {
+      if (reviewBtn) reviewBtn.disabled = false;
+    }, 3000);
+    
+  } catch (error) {
+    console.error('ScholarOwl: Error during Schyze review:', error);
+    updateProgress(`❌ Schyze review failed: ${error.message}`);
+    
+    // Re-enable button on error
+    if (reviewBtn) reviewBtn.disabled = false;
+  }
+}
+
+// Extract document ID from Google Docs URL
+function extractDocumentId() {
+  const url = window.location.href;
+  const pathname = window.location.pathname;
+  console.log('ScholarOwl: Extracting document ID from URL:', url);
+  console.log('ScholarOwl: Pathname:', pathname);
+  
+  // Primary method: Extract from pathname using split
+  // pathname format: /document/d/<fileId>/edit or /document/u/<user>/d/<fileId>/edit
+  const pathParts = pathname.split('/');
+  console.log('ScholarOwl: Path parts:', pathParts);
+  
+  let documentId = null;
+  
+  // Look for 'd' followed by the document ID
+  const dIndex = pathParts.indexOf('d');
+  if (dIndex !== -1 && dIndex + 1 < pathParts.length) {
+    documentId = pathParts[dIndex + 1];
+    console.log('ScholarOwl: Extracted document ID using pathname method:', documentId);
+  }
+  
+  // Fallback: Try regex patterns if pathname method fails
+  if (!documentId) {
+    console.log('ScholarOwl: Pathname method failed, trying regex patterns...');
+    const patterns = [
+      /\/document\/d\/([a-zA-Z0-9-_]+)/, // Standard pattern
+      /\/document\/u\/\d+\/d\/([a-zA-Z0-9-_]+)/, // User-specific pattern
+      /[?&]id=([a-zA-Z0-9-_]+)/, // Query parameter pattern
+      /\/file\/d\/([a-zA-Z0-9-_]+)/ // Alternative file pattern
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) {
+        documentId = match[1];
+        console.log('ScholarOwl: Matched regex pattern:', pattern.toString(), 'ID:', documentId);
+        break;
+      }
+    }
+  }
+  
+  if (!documentId) {
+    console.error('ScholarOwl: Could not extract document ID from URL. URL structure may have changed.');
+    console.error('ScholarOwl: Please ensure you are on a Google Docs document page.');
+    console.error('ScholarOwl: Pathname parts:', pathParts);
+  }
+  
+  console.log('ScholarOwl: Final extracted document ID:', documentId);
+  return documentId;
+}
+
+// Get Google OAuth token
+async function getGoogleAuthToken() {
+  return new Promise((resolve, reject) => {
+    try {
+      chrome.runtime.sendMessage({
+        action: 'getAuthToken'
+      }, (response) => {
+        // Check for extension context invalidation
+        if (chrome.runtime.lastError) {
+          if (chrome.runtime.lastError.message && chrome.runtime.lastError.message.includes('Extension context invalidated')) {
+            reject(new Error('Extension context invalidated. Please reload the page and try again.'));
+          } else {
+            reject(new Error(`Chrome runtime error: ${chrome.runtime.lastError.message}`));
+          }
+          return;
+        }
+        
+        if (response && response.token) {
+          resolve(response.token);
+        } else {
+          reject(new Error('Failed to get auth token'));
+        }
+      });
+    } catch (error) {
+      if (error.message && error.message.includes('Extension context invalidated')) {
+        reject(new Error('Extension context invalidated. Please reload the page and try again.'));
+      } else {
+        reject(new Error(`Extension error: ${error.message}`));
+      }
+    }
+  });
+}
+
+// Get stored document data from background script
+async function getStoredDocumentData() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(['currentDocument'], (result) => {
+      if (result.currentDocument) {
+        console.log('ScholarOwl: Retrieved stored document data:', result.currentDocument.title);
+        resolve(result.currentDocument);
+      } else {
+        console.log('ScholarOwl: No stored document data found');
+        resolve(null);
+      }
+    });
+  });
+}
+
+// Get document content from Google Docs API
+async function getDocumentContent(documentId, token) {
+  console.log('ScholarOwl: Fetching document content for ID:', documentId);
+  
+  const response = await fetch(`https://docs.googleapis.com/v1/documents/${documentId}`, {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  });
+  
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('ScholarOwl: Document fetch error:', response.status, response.statusText, errorText);
+    
+    if (response.status === 404) {
+      throw new Error(`Document not found. Please ensure you have access to this document and try again.`);
+    } else if (response.status === 403) {
+      throw new Error(`Access denied. Please ensure you have permission to view this document.`);
+    } else {
+      throw new Error(`Failed to fetch document: ${response.status} ${response.statusText}`);
+    }
+  }
+  
+  const document = await response.json();
+  
+  // Extract text content directly using the simplified approach
+  let fullText = "";
+  if (document.body && document.body.content) {
+    document.body.content.forEach(block => {
+      if (block.paragraph && block.paragraph.elements) {
+        block.paragraph.elements.forEach(element => {
+          if (element.textRun && element.textRun.content) {
+            fullText += element.textRun.content;
+          }
+        });
+      }
+    });
+  }
+  
+  console.log('ScholarOwl: Extracted text length:', fullText.length);
+  return fullText.trim();
+}
+
+// Extract text from Google Docs document structure
+function extractTextFromDocument(document) {
+  let text = '';
+  
+  if (document.body && document.body.content) {
+    for (const element of document.body.content) {
+      if (element.paragraph && element.paragraph.elements) {
+        for (const paragraphElement of element.paragraph.elements) {
+          if (paragraphElement.textRun && paragraphElement.textRun.content) {
+            text += paragraphElement.textRun.content;
+          }
+        }
+      }
+    }
+  }
+  
+  return text.trim();
+}
+
+// Generate AI review using Gemini API
+async function generateAIReview(documentText, prompt = '', audience = '') {
+  return new Promise((resolve, reject) => {
+    try {
+      chrome.runtime.sendMessage({
+        action: 'generateAIReview',
+        text: documentText,
+        prompt: prompt,
+        audience: audience
+      }, (response) => {
+        // Check for extension context invalidation
+        if (chrome.runtime.lastError) {
+          if (chrome.runtime.lastError.message && chrome.runtime.lastError.message.includes('Extension context invalidated')) {
+            reject(new Error('Extension context invalidated. Please reload the page and try again.'));
+          } else {
+            reject(new Error(`Chrome runtime error: ${chrome.runtime.lastError.message}`));
+          }
+          return;
+        }
+        
+        if (response && response.review) {
+          resolve(response.review);
+        } else {
+          reject(new Error(response?.error || 'Failed to generate AI review'));
+        }
+      });
+    } catch (error) {
+      if (error.message && error.message.includes('Extension context invalidated')) {
+        reject(new Error('Extension context invalidated. Please reload the page and try again.'));
+      } else {
+        reject(new Error(`Extension error: ${error.message}`));
+      }
+    }
+  });
+}
+
+// Add comments to document using Google Docs API batchUpdate with forward-only processing
+async function addCommentsToDocument(documentId, aiReview, token) {
+  if (!aiReview.comments || aiReview.comments.length === 0) {
+    console.log('ScholarOwl: No comments to add');
+    return;
+  }
+  
+  // Initialize position tracker for forward-only processing
+  let lastProcessedIndex = 1; // Start at 1 to avoid the first section break
+  
+  for (let i = 0; i < aiReview.comments.length; i++) {
+    const comment = aiReview.comments[i];
+    
+    try {
+      const result = await addSingleComment(documentId, comment, token, lastProcessedIndex);
+      
+      // Update position tracker to the end of the last processed text
+      if (result && result.endIndex) {
+        lastProcessedIndex = result.endIndex;
+        console.log(`ScholarOwl: Updated position tracker to index ${lastProcessedIndex}`);
+      }
+      
+      // Add delay between comments to avoid rate limiting
+      if (i < aiReview.comments.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    } catch (error) {
+      console.error('ScholarOwl: Error adding comment:', error);
+    }
+  }
+}
+
+// Test if document is accessible via Drive API
+async function testDocumentAccess(documentId, token) {
+  console.log('ScholarOwl: Testing document access for ID:', documentId);
+  
+  try {
+    const response = await fetch(`https://docs.googleapis.com/v1/documents/${documentId}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('ScholarOwl: Document access test failed:', response.status, errorText);
+      return false;
+    }
+    
+    const document = await response.json();
+    console.log('ScholarOwl: Document access test successful:', document.title);
+    return true;
+  } catch (error) {
+    console.error('ScholarOwl: Document access test error:', error);
+    return false;
+  }
+}
+
+// Add a single comment to the document using Google Drive API with forward-only processing
+async function addSingleComment(documentId, comment, token, startFromIndex = 1) {
+  // First, test access
+  const hasAccess = await testDocumentAccess(documentId, token);
+  if (!hasAccess) {
+    throw new Error('Cannot access document. Ensure you have permission to view and comment.');
+  }
+
+  // Get document content and find text indices
+  const docResponse = await fetch(`https://docs.googleapis.com/v1/documents/${documentId}`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!docResponse.ok) {
+    const errText = await docResponse.text();
+    throw new Error(`Failed to fetch document: ${docResponse.status} - ${errText}`);
+  }
+  const doc = await docResponse.json();
+
+  const indices = findTextIndices(doc, comment.text, startFromIndex);
+  if (!indices) {
+    console.warn('Could not find text to format:', comment.text);
+    return { endIndex: startFromIndex }; // Return current position if text not found
+  }
+
+  console.log('ScholarOwl: Applying formatting to document ID:', documentId);
+  console.log('ScholarOwl: Formatting range:', indices);
+
+
+  // FIXED APPROACH: Use a single batch operation to avoid index shifting issues
+  // The key is to do insertText BEFORE deleteContentRange to maintain proper indexing
+  
+  let requests = [];
+  let replacementText = '';
+  let textStyleRequests = [];
+  
+  if ((comment.type === 'Grammar' || comment.type === 'grammar') && comment.replacement) {
+    // For grammar: create replacement text with replacement (green) + original (strikethrough)
+    if (comment.replacement) {
+      // Show replacement text (green) followed by original text (strikethrough)
+      replacementText = `${comment.replacement} ${comment.text}`;
+      
+      // Delete original text first, then insert replacement + original
+      requests.push({
+        deleteContentRange: {
+          range: {
+            startIndex: indices.startIndex,
+            endIndex: indices.endIndex
+          }
+        }
+      });
+      
+      // Insert replacement + original text at the original start position
+      requests.push({
+        insertText: {
+          location: {
+            index: indices.startIndex
+          },
+          text: replacementText
+        }
+      });
+      
+      // Apply green background to replacement portion (at the beginning)
+      textStyleRequests.push({
+        updateTextStyle: {
+          range: {
+            startIndex: indices.startIndex,
+            endIndex: indices.startIndex + comment.replacement.length
+          },
+          textStyle: {
+            backgroundColor: {
+              color: {
+                rgbColor: {
+                  red: 0.8,
+                  green: 1.0,
+                  blue: 0.8
+                }
+              }
+            }
+          },
+          fields: 'backgroundColor'
+        }
+      });
+      
+      // Apply strikethrough to original text portion (after the space)
+      textStyleRequests.push({
+        updateTextStyle: {
+          range: {
+            startIndex: indices.startIndex + comment.replacement.length + 1, // +1 for space
+            endIndex: indices.startIndex + comment.replacement.length + 1 + comment.text.length
+          },
+          textStyle: {
+            strikethrough: true
+          },
+          fields: 'strikethrough'
+        }
+      });
+    } else {
+      // Just strikethrough if no replacement
+      requests.push({
+        updateTextStyle: {
+          range: {
+            startIndex: indices.startIndex,
+            endIndex: indices.endIndex
+          },
+          textStyle: {
+            strikethrough: true
+          },
+          fields: 'strikethrough'
+        }
+      });
+    }
+  } else {
+    // For feedback: keep original text with underline, add feedback in yellow brackets
+    if (comment.feedback) {
+      replacementText = `[${comment.feedback}]`;
+      
+      // First apply underline to original text (before inserting feedback)
+      textStyleRequests.push({
+        updateTextStyle: {
+          range: {
+            startIndex: indices.startIndex,
+            endIndex: indices.endIndex
+          },
+          textStyle: {
+            underline: true
+          },
+          fields: 'underline'
+        }
+      });
+      
+      // Insert feedback text at the end of the original text
+      requests.push({
+        insertText: {
+          location: {
+            index: indices.endIndex
+          },
+          text: ` ${replacementText}`
+        }
+      });
+      
+      // Apply yellow background and italic to feedback portion
+      textStyleRequests.push({
+        updateTextStyle: {
+          range: {
+            startIndex: indices.endIndex + 1, // +1 for space
+            endIndex: indices.endIndex + 1 + replacementText.length
+          },
+          textStyle: {
+            italic: true,
+            backgroundColor: {
+              color: {
+                rgbColor: {
+                  red: 1.0,
+                  green: 1.0,
+                  blue: 0.8
+                }
+              }
+            }
+          },
+          fields: 'italic,backgroundColor'
+        }
+      });
+    } else {
+      // Just underline if no feedback
+      requests.push({
+        updateTextStyle: {
+          range: {
+            startIndex: indices.startIndex,
+            endIndex: indices.endIndex
+          },
+          textStyle: {
+            underline: true
+          },
+          fields: 'underline'
+        }
+      });
+    }
+  }
+  
+  // Combine all requests
+  const allRequests = [...requests, ...textStyleRequests];
+  
+  const batchUpdateRequest = {
+    requests: allRequests
+  };
+
+  try {
+    const response = await fetch(`https://docs.googleapis.com/v1/documents/${documentId}:batchUpdate`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(batchUpdateRequest)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('ScholarOwl: Formatting API error:', response.status, response.statusText, errorText);
+      let errorData;
+      try { errorData = JSON.parse(errorText); } catch (e) { errorData = { error: { message: errorText } }; }
+      throw new Error(`Failed to apply formatting: ${response.status} - ${errorData.error?.message || response.statusText}`);
+    }
+
+    const result = await response.json();
+    console.log('ScholarOwl: Formatting applied successfully:', result);
+    
+    // Calculate the end index after formatting for position tracking
+    let endIndex;
+    if ((comment.type === 'Grammar' || comment.type === 'grammar') && comment.replacement) {
+      // For grammar corrections, we replaced the entire text
+      endIndex = indices.startIndex + replacementText.length;
+    } else if (comment.feedback) {
+      // For feedback, we kept original text and appended feedback
+      endIndex = indices.endIndex + 1 + replacementText.length; // +1 for space
+    } else {
+      // For simple underline, no text change
+      endIndex = indices.endIndex;
+    }
+    return { ...result, endIndex: endIndex };
+  } catch (error) {
+    console.error('Error applying formatting:', error);
+    throw error;
+  }
+}
+function findTextIndices(doc, searchText, startFromIndex = 1) {
+  let currentIndex = 1; // Start at 1 to avoid the first section break
+
+  for (const element of doc.body.content) {
+    if (element.paragraph && element.paragraph.elements) {
+      // Track the start of this paragraph
+      let paragraphStartIndex = currentIndex;
+      let paragraphText = '';
+      let textRunIndices = [];
+      
+      // Build paragraph text and track text run positions
+      for (const paraEl of element.paragraph.elements) {
+        if (paraEl.textRun && paraEl.textRun.content) {
+          const textContent = paraEl.textRun.content;
+          textRunIndices.push({
+            startIndex: currentIndex,
+            endIndex: currentIndex + textContent.length,
+            content: textContent
+          });
+          paragraphText += textContent;
+          currentIndex += textContent.length;
+        } else if (paraEl.textRun) {
+          // Handle empty text runs
+          currentIndex += 1;
+        }
+      }
+      
+      // Skip this paragraph entirely if it ends before our starting position
+      if (currentIndex <= startFromIndex) {
+        continue;
+      }
+
+      // Check if search text is in this paragraph AND if it's at or after our starting position
+      if (paragraphText.includes(searchText)) {
+        const searchIndex = paragraphText.indexOf(searchText);
+        const absoluteSearchIndex = paragraphStartIndex + searchIndex;
+        
+        // Skip if this occurrence is before our starting position (forward-only processing)
+        if (absoluteSearchIndex < startFromIndex) {
+          continue;
+        }
+        
+        // Find which text run contains the search text
+        let targetStartIndex = paragraphStartIndex;
+        let targetEndIndex = paragraphStartIndex;
+        let accumulatedLength = 0;
+        
+        for (const textRun of textRunIndices) {
+          if (accumulatedLength <= searchIndex && searchIndex < accumulatedLength + textRun.content.length) {
+            // Found the text run containing our search text
+            const offsetInRun = searchIndex - accumulatedLength;
+            targetStartIndex = textRun.startIndex + offsetInRun;
+            targetEndIndex = Math.min(targetStartIndex + searchText.length, textRun.endIndex);
+
+            // Adjust startIndex to include the character before if it's not the beginning of the document
+            if (targetStartIndex > 1) {
+              targetStartIndex -= 1;
+            }
+
+            // SIMPLIFIED APPROACH: Only use exact text match to avoid newline issues
+            // The Google Docs API is very strict about ranges including newlines
+            // So we'll stick to the exact search text without sentence extension
+            
+            // Ensure the range is within the current text run to avoid crossing boundaries
+            // that might include newlines or paragraph breaks
+            if (targetEndIndex > textRun.endIndex) {
+              targetEndIndex = textRun.endIndex;
+            }
+            
+            // Double-check that we're not at a paragraph boundary
+            // by ensuring we stay within the current paragraph's content
+            const maxParagraphIndex = paragraphStartIndex + paragraphText.length;
+            if (targetEndIndex > maxParagraphIndex) {
+              targetEndIndex = maxParagraphIndex;
+            }
+            
+            return { startIndex: targetStartIndex, endIndex: targetEndIndex };
+          }
+          accumulatedLength += textRun.content.length;
+        }
+      }
+    } else {
+      // Handle non-paragraph elements (like section breaks)
+      currentIndex += 1;
+    }
+  }
+
+  return null;
 }

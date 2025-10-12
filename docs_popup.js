@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const formatBibliographyBtn = document.getElementById('formatBibliography');
   const improveTextBtn = document.getElementById('improveText');
   const generateIdeasBtn = document.getElementById('generateIdeas');
+  const schyzeReviewBtn = document.getElementById('schyzeReview');
   const openDocsPanelBtn = document.getElementById('openDocsPanel');
   
   // Initialize the popup and set up event listeners
@@ -56,6 +57,12 @@ document.addEventListener('DOMContentLoaded', () => {
       generateIdeasBtn.addEventListener('click', () => {
         // Open the side panel in the docs page and show ideas generation interface
         chrome.tabs.sendMessage(currentTab.id, { action: 'openDocsInterface', tab: 'writing' });
+        window.close();
+      });
+      
+      schyzeReviewBtn.addEventListener('click', () => {
+        // Trigger Schyze AI review directly
+        chrome.tabs.sendMessage(currentTab.id, { action: 'startSchyzeReview' });
         window.close();
       });
       
