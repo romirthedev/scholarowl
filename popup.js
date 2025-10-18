@@ -48,6 +48,8 @@ const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
 const apiStatus = document.getElementById('api-status');
 const devModeToggle = document.getElementById('dev-mode-toggle');
 
+const API_BASE_URL = 'https://e25c59d6-2ffa-4b09-b4c1-4e5cd920424a-00-jjath4ln0818.worf.replit.dev/api';
+
 // Global variables
 let currentPaper = null;
 let currentSummary = null;
@@ -195,11 +197,11 @@ async function handleGenerateSummary() {
     if (!pdfUrl || pdfUrl.startsWith('chrome-extension://')) {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       const resp  = await chrome.tabs.sendMessage(tab.id, { action: '__get_pdf_real_url__' });
-      if (resp?.url) pdfUrl = resp.url;
+      if (resp?.url && typeof resp.url === 'string') pdfUrl = resp.url;
     }
 
     // -------- 2-B  Extract PDF text if URL is available --------
-    if (pdfUrl) {
+    if (pdfUrl && typeof pdfUrl === 'string' && pdfUrl.startsWith('http')) {
       let pdfResponse = await chrome.runtime.sendMessage({
         action: 'extractPdfText',
         pdfUrl
@@ -213,10 +215,11 @@ async function handleGenerateSummary() {
         });
 
         if (!error && b64) {
+          const filename = (pdfUrl && typeof pdfUrl === 'string') ? pdfUrl.split('/').pop() : 'document.pdf';
           pdfResponse = await fetch(`${API_BASE_URL}/extract_pdf_text`, {
             method : 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body   : JSON.stringify({ filename: pdfUrl.split('/').pop(), b64 })
+            body   : JSON.stringify({ filename, b64 })
           }).then(r => r.json());
         } else {
           pdfResponse = { error: error || 'Browser download failed' };
@@ -484,7 +487,7 @@ async function handleAskQuestion() {
     let context = (response && response.text) ? response.text.trim() : '';
     console.log('ScholarOwl popup: Initial context length:', context.length);
 
-    if (currentPaper.pdfUrl) {                                             
+    if (currentPaper.pdfUrl && typeof currentPaper.pdfUrl === 'string' && currentPaper.pdfUrl.startsWith('http')) {                                             
       const pdfResp = await chrome.runtime.sendMessage({                 
         action: 'extractPdfText',                      
         pdfUrl: currentPaper.pdfUrl                         

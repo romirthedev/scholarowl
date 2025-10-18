@@ -579,8 +579,7 @@ function showGoogleDocsInterface(activeTab = 'research') {
         </button>
       </div>
       
-      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #333333;">
-        <h4 style="font-size: 14px; margin: 0 0 12px 0; color: white;">Quick Actions</h4>
+      <div>
         <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
           <button id="summarize-selection-btn" style="
             background-color: #1a1a1a;
@@ -725,6 +724,8 @@ function showGoogleDocsInterface(activeTab = 'research') {
       ">
         <div id="schyze-progress">Starting review...</div>
       </div>
+      
+
     </div>
   `;
   
@@ -1274,6 +1275,8 @@ function runWritingTask(task) {
         }
 
         // Write edited text to clipboard
+        // Ensure document is focused before clipboard operation
+        window.focus();
         navigator.clipboard.writeText(result)
           .then(() => {
             showNotification('Edited text copied to clipboard.');
@@ -1319,8 +1322,13 @@ function summarizeSection() {
       }
 
       const summary = result.shortSummary || result;
-      const out = document.getElementById('quick-action-result');
-      out.textContent = summary;
+      const out = document.getElementById('scholarowl-output-panel');
+      if (out) {
+        out.textContent = summary;
+      } else {
+        console.warn('ScholarOwl: scholarowl-output-panel element not found');
+        showNotification('Summary: ' + summary);
+      }
 
     });
   }).catch(err => {
@@ -1350,8 +1358,13 @@ function askQuestionSection() {
  
       // render into the sidebar
       const answer = result.answer || result;
-      const out = document.getElementById('quick-action-result');
-      out.textContent = answer;
+      const out = document.getElementById('scholarowl-output-panel');
+      if (out) {
+        out.textContent = answer;
+      } else {
+        console.warn('ScholarOwl: scholarowl-output-panel element not found');
+        showNotification('Answer: ' + answer);
+      }
     });
   }).catch(err => {
     console.error('ScholarOwl: clipboard read failed', err);
@@ -1359,7 +1372,114 @@ function askQuestionSection() {
   });
 }
 
-function getRealPdfUrl() {
+async function insertTextIntoDocument(documentId, text, token) {
+  const insertionIndex = (await getDocumentContent(documentId, token, true)).length;
+
+  // Type text directly into the document character by character
+  await typeTextIntoDocument(documentId, text, token, insertionIndex);
+}
+
+// Function to type text directly into the Google Docs document character by character
+async function typeTextIntoDocument(documentId, text, token, startIndex) {
+  const characters = text.split('');
+  let currentIndex = startIndex;
+  
+  // Group characters into small batches to reduce API calls while maintaining typing effect
+  const batchSize = 3; // Insert 3 characters at a time
+  const batches = [];
+  
+  for (let i = 0; i < characters.length; i += batchSize) {
+    batches.push(characters.slice(i, i + batchSize).join(''));
+  }
+  
+  for (let i = 0; i < batches.length; i++) {
+    const batch = batches[i];
+    
+    // Insert the batch of characters
+    const requests = [
+      {
+        insertText: {
+          location: {
+            segmentId: '', // Main body
+            index: currentIndex
+          },
+          text: batch
+        }
+      },
+      {
+        updateTextStyle: {
+          range: {
+            startIndex: currentIndex,
+            endIndex: currentIndex + batch.length
+          },
+          textStyle: {
+            strikethrough: false,
+            backgroundColor: null
+          },
+          fields: 'strikethrough,backgroundColor'
+        }
+      }
+    ];
+
+    try {
+      await fetch(`https://docs.googleapis.com/v1/documents/${documentId}:batchUpdate`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ requests }),
+      });
+      
+      currentIndex += batch.length;
+      
+      // Delay between batches to create typing effect (longer delay to avoid rate limits)
+       if (i < batches.length - 1) {
+         await new Promise(resolve => setTimeout(resolve, 800)); // 800ms between batches to avoid 429 errors
+       }
+    } catch (error) {
+      console.error('Error inserting text batch:', error);
+      // If we hit rate limits, fall back to inserting remaining text at once
+      const remainingText = batches.slice(i).join('');
+      const fallbackRequests = [
+        {
+          insertText: {
+            location: {
+              segmentId: '',
+              index: currentIndex
+            },
+            text: remainingText
+          }
+        },
+        {
+          updateTextStyle: {
+            range: {
+              startIndex: currentIndex,
+              endIndex: currentIndex + remainingText.length
+            },
+            textStyle: {
+              strikethrough: false,
+              backgroundColor: null
+            },
+            fields: 'strikethrough,backgroundColor'
+          }
+        }
+      ];
+      
+      await fetch(`https://docs.googleapis.com/v1/documents/${documentId}:batchUpdate`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ requests: fallbackRequests }),
+      });
+      break;
+    }
+  }
+}
+
+async function getRealPdfUrl() {
   const embed = document.querySelector(
     'embed[type="application/x-google-chrome-pdf"]'
   );
@@ -1383,17 +1503,20 @@ async function fetchPdfAsBase64(url) {
 // Handle Google Search pages
 function handleGoogleSearch() {
   console.log('ScholarOwl: Handling Google Search page');
+  console.log('ScholarOwl: Current URL:', window.location.href);
+  console.log('ScholarOwl: Page title:', document.title);
   
   // Add a delay to ensure the page is fully loaded
   setTimeout(() => {
     console.log('ScholarOwl: Starting to process Google Search results');
+    console.log('ScholarOwl: DOM ready state:', document.readyState);
     
     // Process existing results first
     processGoogleSearchResults();
     
     // Create a mutation observer to handle dynamically loaded results
     const observer = new MutationObserver((mutations) => {
-      console.log('ScholarOwl: Mutation detected on Google Search');
+      console.log('ScholarOwl: Mutation detected on Google Search, mutations:', mutations.length);
       processGoogleSearchResults();
     });
     
@@ -1403,9 +1526,10 @@ function handleGoogleSearch() {
                            document.querySelector('#center_col') ||
                            document.body;
     
+    console.log('ScholarOwl: Results container found:', !!resultsContainer);
     if (resultsContainer) {
       observer.observe(resultsContainer, { childList: true, subtree: true });
-      console.log('ScholarOwl: Observing search results container');
+      console.log('ScholarOwl: Observing search results container:', resultsContainer.id || resultsContainer.className);
     }
     
   }, 2000); // Wait 2 seconds for page to load
@@ -1413,8 +1537,9 @@ function handleGoogleSearch() {
 
 // Process Google Search results
 function processGoogleSearchResults() {
-  // Try multiple selectors to find search results
+  // Try multiple selectors to find search results (updated for current Google)
   const selectors = [
+    '.MjjYud:not(.scholarowl-processed)',
     '.g:not(.scholarowl-processed)',
     '.tF2Cxc:not(.scholarowl-processed)',
     '.rc:not(.scholarowl-processed)',
@@ -1424,6 +1549,7 @@ function processGoogleSearchResults() {
   let results = [];
   for (const selector of selectors) {
     results = document.querySelectorAll(selector);
+    console.log(`ScholarOwl: Trying selector ${selector}, found ${results.length} results`);
     if (results.length > 0) {
       console.log(`ScholarOwl: Found ${results.length} results with selector: ${selector}`);
       break;
@@ -1431,7 +1557,9 @@ function processGoogleSearchResults() {
   }
   
   if (results.length === 0) {
-    console.log('ScholarOwl: No search results found');
+    console.log('ScholarOwl: No search results found with any selector');
+    // Debug: log available elements
+    console.log('ScholarOwl: Available elements:', document.querySelectorAll('div').length);
     return;
   }
   
@@ -1543,8 +1671,9 @@ function addGoogleSearchButton(container) {
     return;
   }
   
-  // Find the main link in the result
+  // Find the main link in the result (updated selectors for current Google)
   const mainLink = container.querySelector('h3 a') || 
+                   container.querySelector('a[jsname]') ||
                    container.querySelector('a[data-ved]') ||
                    container.querySelector('a[href]');
   
@@ -1593,8 +1722,8 @@ function addGoogleSearchButton(container) {
     return false;
   });
   
-  // Find a good place to insert the button (similar to Scholar)
-  let buttonContainer = container.querySelector('.TbwUpd, .qLRx3b, .iUh30, .byrV5b, .qzEoUe');
+  // Find a good place to insert the button (updated selectors for current Google)
+  let buttonContainer = container.querySelector('.TbwUpd, .qLRx3b, .iUh30, .byrV5b, .qzEoUe, .B6fmyf, .Zu0yb');
   
   if (buttonContainer) {
     // Add the button to the existing cite/URL container
@@ -1709,6 +1838,16 @@ async function startSchyzeReview() {
     await addCommentsToDocument(documentId, aiReview, token);
     
     updateProgress('✅ Schyze AI review completed! Check your document for new comments.');
+
+    // Insert the revised draft into the document
+    if (aiReview.revisedDraft) {
+      updateProgress('Inserting revised draft into document...');
+      const separator = '\n\n-----------------------------------------------------\n\n';
+      const heading = 'Revised Draft Below\n\n';
+      const fullRevisedContent = separator + heading + aiReview.revisedDraft;
+
+      await insertTextIntoDocument(documentId, fullRevisedContent, token);
+    }
     
     // Re-enable button after a delay
     setTimeout(() => {

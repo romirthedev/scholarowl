@@ -764,7 +764,7 @@ function formatIEEECitation(paper) {
 
 // Extract text from PDF
 async function extractPdfText(pdfUrl) {
-  if (!pdfUrl || !pdfUrl.startsWith('http')) {
+  if (!pdfUrl || typeof pdfUrl !== 'string' || !pdfUrl.startsWith('http')) {
     return { error: 'Invalid PDF url' };
   }
 
@@ -801,10 +801,11 @@ async function extractPdfText(pdfUrl) {
     const base64  = btoa(String.fromCharCode(...new Uint8Array(buffer)));
 
     // ---------- 2-A)  Send raw bytes back to backend ----------
+    const filename = (pdfUrl && typeof pdfUrl === 'string') ? pdfUrl.split('/').pop() : 'document.pdf';
     const rawRes = await fetch(`${API_BASE_URL}/extract_pdf_raw`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: pdfUrl.split('/').pop(), b64: base64 })
+      body: JSON.stringify({ filename, b64: base64 })
     });
 
     if (!rawRes.ok) {
@@ -903,6 +904,7 @@ async function generateAIReview(documentText, prompt = '', audience = '') {
 
 1. A brief overall summary of your review
 2. Specific comments with detailed feedback
+3. Ensure for sentences that really only need grammatical feedback, you just provide that rather than feedback on the idea, if not needed. 
 
 CATEGORIZATION RULES:
 - **Grammar type**: Use ONLY for simple grammar errors, spelling mistakes, or basic word replacements that have a clear, single correct answer. Always provide exact replacement text.
@@ -921,7 +923,8 @@ Provide your response in this exact JSON format:
       "type": "Grammar|Clarity|Structure|Content|Style",
       "replacement": "exact replacement text (ONLY for Grammar type comments)"
     }
-  ]
+  ],
+  "revisedDraft": "A fully revised and improved version of the document, incorporating all suggestions and feedback."
 }
 
 IMPORTANT:
@@ -930,7 +933,10 @@ IMPORTANT:
 - Provide as many comments as needed for thorough review
 - Ensure to fix ALL grammer errors, while also providing good ideas for how to improve the essay and turn it into something great
 - Be specific and actionable in your feedback
-- Focus on the most impactful improvements`;
+- Focus on the most impactful improvements
+- The revisedDraft should be a complete, polished version of the original document, reflecting all improvements suggested in the comments.
+- Do NOT include any comments or explanations within the revisedDraft itself. It should be pure, revised text.
+- Ensure the revisedDraft is a single string, even if it contains multiple paragraphs.`;
     
     const requestBody = {
       contents: [{
