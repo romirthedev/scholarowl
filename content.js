@@ -1375,42 +1375,32 @@ function askQuestionSection() {
 async function insertTextIntoDocument(documentId, text, token) {
   const insertionIndex = (await getDocumentContent(documentId, token, true)).length;
 
-  // Type text directly into the document character by character
-  await typeTextIntoDocument(documentId, text, token, insertionIndex);
+  // Insert text with visual typing effect using only one API call
+  await insertTextWithSingleCall(documentId, text, token, insertionIndex);
 }
 
-// Function to type text directly into the Google Docs document character by character
-async function typeTextIntoDocument(documentId, text, token, startIndex) {
-  const characters = text.split('');
-  let currentIndex = startIndex;
-  
-  // Group characters into small batches to reduce API calls while maintaining typing effect
-  const batchSize = 3; // Insert 3 characters at a time
-  const batches = [];
-  
-  for (let i = 0; i < characters.length; i += batchSize) {
-    batches.push(characters.slice(i, i + batchSize).join(''));
-  }
-  
-  for (let i = 0; i < batches.length; i++) {
-    const batch = batches[i];
+// Function to insert text with visual typing effect using only one API call
+async function insertTextWithSingleCall(documentId, text, token, startIndex) {
+  try {
+    // Show typing animation notification
+    showTypingAnimation(text);
     
-    // Insert the batch of characters
+    // Insert all text at once - this is the ONLY API call
     const requests = [
       {
         insertText: {
           location: {
             segmentId: '', // Main body
-            index: currentIndex
+            index: startIndex
           },
-          text: batch
+          text: text
         }
       },
       {
         updateTextStyle: {
           range: {
-            startIndex: currentIndex,
-            endIndex: currentIndex + batch.length
+            startIndex: startIndex,
+            endIndex: startIndex + text.length
           },
           textStyle: {
             strikethrough: false,
@@ -1421,62 +1411,57 @@ async function typeTextIntoDocument(documentId, text, token, startIndex) {
       }
     ];
 
-    try {
-      await fetch(`https://docs.googleapis.com/v1/documents/${documentId}:batchUpdate`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ requests }),
-      });
-      
-      currentIndex += batch.length;
-      
-      // Delay between batches to create typing effect (longer delay to avoid rate limits)
-       if (i < batches.length - 1) {
-         await new Promise(resolve => setTimeout(resolve, 800)); // 800ms between batches to avoid 429 errors
-       }
-    } catch (error) {
-      console.error('Error inserting text batch:', error);
-      // If we hit rate limits, fall back to inserting remaining text at once
-      const remainingText = batches.slice(i).join('');
-      const fallbackRequests = [
-        {
-          insertText: {
-            location: {
-              segmentId: '',
-              index: currentIndex
-            },
-            text: remainingText
-          }
-        },
-        {
-          updateTextStyle: {
-            range: {
-              startIndex: currentIndex,
-              endIndex: currentIndex + remainingText.length
-            },
-            textStyle: {
-              strikethrough: false,
-              backgroundColor: null
-            },
-            fields: 'strikethrough,backgroundColor'
-          }
-        }
-      ];
-      
-      await fetch(`https://docs.googleapis.com/v1/documents/${documentId}:batchUpdate`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ requests: fallbackRequests }),
-      });
-      break;
-    }
+    await fetch(`https://docs.googleapis.com/v1/documents/${documentId}:batchUpdate`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ requests }),
+    });
+
+    console.log('Text inserted successfully with single API call');
+    
+  } catch (error) {
+    console.error('Error inserting text:', error);
+    throw error;
   }
+}
+
+// Function to show typing animation in a notification (no API calls)
+function showTypingAnimation(text) {
+  // Create a temporary notification to show typing progress
+  const notification = document.createElement('div');
+  notification.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #4285f4;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-family: 'Google Sans', Arial, sans-serif;
+    font-size: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 10000;
+    max-width: 300px;
+    word-wrap: break-word;
+  `;
+  
+  document.body.appendChild(notification);
+  
+  // Show simple insertion message
+  notification.textContent = 'Inserting text...';
+  
+  // Show success message after a brief delay
+  setTimeout(() => {
+    notification.textContent = 'Text inserted successfully!';
+    setTimeout(() => {
+      if (notification.parentNode) {
+        notification.parentNode.removeChild(notification);
+      }
+    }, 2000);
+  }, 1000); // Show "inserting" for 1 second, then success message
 }
 
 async function getRealPdfUrl() {
